@@ -21,7 +21,7 @@ import {
   fetchTripsForBranchRange,
   resolveAgentBranchContext,
 } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import type { Booking, Trip, AgencyBranch } from "@/lib/types";
 import {
   bookingTripId,
