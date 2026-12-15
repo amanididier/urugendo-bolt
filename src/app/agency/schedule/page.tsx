@@ -254,8 +254,10 @@ function AgencyScheduleContent() {
   const activeTrip = trips.find((t) => t.id === selectedTripId) || specificTrip;
 
   useEffect(() => {
-    router.replace("/manager");
-  }, [userRole, router, loadTrips]);
+    if (authReady && userRole !== "agent") {
+      router.replace("/agency/agency-login");
+    }
+  }, [authReady, userRole, router]);
 
   useEffect(() => {
     if (!form.routeFrom || !form.routeTo) return;
@@ -294,7 +296,7 @@ function AgencyScheduleContent() {
     }
   }, [form.routeFrom, form.routeTo, form.time]);
 
-  if (userRole !== "agent") {
+  if (!authReady || userRole !== "agent") {
     return null;
   }
 
