@@ -29,7 +29,7 @@ export function normalizePhone(phone: string): string | null {
 // Fetch taken/occupied seats for a given trip ID from Supabase
 export async function fetchTakenSeats(tripId: string): Promise<Set<string>> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("bookings")
       .select("seat_id, seat_label")
       .eq("trip_id", tripId)
@@ -124,7 +124,7 @@ export async function fetchTrips(
 // Fetch a single trip by ID from Supabase DB
 export async function fetchTripById(id: string): Promise<Trip | null> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("trips")
       .select(
         `
@@ -185,7 +185,7 @@ export async function fetchTrip(id: string): Promise<Trip | null> {
 export async function fetchTripsByDate(date?: string, branchId?: string): Promise<Trip[]> {
   if (branchId) {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await getActiveSupabase()
         .from("trips")
         .select(`id, route_from, route_to, departure_time, arrival_time, duration, travel_date, date, price, currency, total_seats, available_seats, empty_seats, bus_type, amenities, plate_number, status, origin_branch, origin_branch_id, branch_id, operator_id, operator:operators(id, name, emoji)`)
         .eq("travel_date", date || new Date().toISOString().split("T")[0])
@@ -221,7 +221,7 @@ export async function fetchTripsForBranchRange(
   endDate: string,
 ): Promise<Trip[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("trips")
       .select(
         `id, route_from, route_to, departure_time, arrival_time, duration, travel_date, date, price, currency, total_seats, available_seats, empty_seats, bus_type, amenities, plate_number, status, origin_branch, origin_branch_id, branch_id, operator_id, operator:operators(id, name, emoji)`,
@@ -277,7 +277,7 @@ export async function fetchTripsForBranchRange(
 // Fetch popular routes — optimized: single routes query, no full bookings scan (kills heavy 400+ row fetch on every home load)
 export async function fetchPopularRoutes(): Promise<Route[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("routes")
       .select("id, from_city, to_city, base_price, duration_minutes")
       .order("base_price", { ascending: true })
@@ -390,7 +390,7 @@ export async function createTrip(
     if (tripData.amenities) payload.amenities = tripData.amenities;
     if (tripData.plateNumber) payload.plate_number = tripData.plateNumber;
 
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("trips")
       .insert([payload])
       .select(`*, operator:operators(*)`)
@@ -492,7 +492,7 @@ export async function createBooking(bookingData: {
     }
     const originBranchText = (bookingData.trip as any)?.from || (bookingData.trip as any)?.route_from || null;
 
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("bookings")
       .insert([
         {
@@ -557,7 +557,7 @@ export async function decrementAvailableSeats(
       "RPC failed or non-existent, using fallback update:",
       rpcError.message,
     );
-    const { data: trip, error: fetchError } = await supabase
+    const { data: trip, error: fetchError } = await getActiveSupabase()
       .from("trips")
       .select("available_seats")
       .eq("id", tripId)
@@ -567,7 +567,7 @@ export async function decrementAvailableSeats(
 
     const newSeats = Math.max(0, (trip.available_seats ?? 36) - 1);
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await getActiveSupabase()
       .from("trips")
       .update({ available_seats: newSeats })
       .eq("id", tripId);
@@ -633,7 +633,7 @@ export async function fetchBookingsByBranch(
   branchId: string,
 ): Promise<Booking[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("bookings")
       .select(
         `
@@ -663,7 +663,7 @@ export async function fetchBookingsByBranch(
 // Fetch all bookings for agency dashboard / passenger view
 export async function fetchAllBookings(): Promise<Booking[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("bookings")
       .select(
         `
@@ -692,7 +692,7 @@ export async function fetchAllBookings(): Promise<Booking[]> {
 // Fetch bookings by specific User ID
 export async function fetchBookingsByUser(userId: string): Promise<Booking[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("bookings")
       .select(
         `
@@ -725,7 +725,7 @@ export async function updatePassengerName(
   passengerName: string,
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    const { error } = await getActiveSupabase()
       .from("bookings")
       .update({ passenger_name: passengerName })
       .eq("id", bookingId);
@@ -748,7 +748,7 @@ export async function updateBookingStatus(
   status: Booking["status"],
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    const { error } = await getActiveSupabase()
       .from("bookings")
       .update({ status })
       .eq("id", bookingId);
@@ -771,7 +771,7 @@ export async function updateTripStatus(
   status: string,
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    const { error } = await getActiveSupabase()
       .from("trips")
       .update({ status })
       .eq("id", tripId);
@@ -794,7 +794,7 @@ export async function updateTripEmptySeats(
   emptySeats: number,
 ): Promise<boolean> {
   try {
-    const { error } = await supabase
+    const { error } = await getActiveSupabase()
       .from("trips")
       .update({ empty_seats: Math.max(0, Math.round(emptySeats)) })
       .eq("id", tripId);
@@ -967,7 +967,7 @@ export async function resolveAgentBranchContext(): Promise<AgentBranchContext> {
 
   try {
     // 1. Look up branches table: MUST match agency_name (case-insensitive) AND name (case-insensitive, normalized)
-    const { data: agencies } = await supabase
+    const { data: agencies } = await getActiveSupabase()
       .from("branches")
       .select("id,name,agency_name,station_code,momo_code,phone,location,agent_name,agent_email")
       .ilike("agency_name", agencyFromLogin);
