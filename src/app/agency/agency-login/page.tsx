@@ -24,7 +24,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useApp } from "@/context/app-context";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import {
   authenticateManager,
   persistManagerSession,
