@@ -67,6 +67,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("EN");
   const [userRole, setUserRoleState] = useState<UserRole>("passenger");
+  const [authReady, setAuthReady] = useState(false);
   const [agentStatus, setAgentStatusState] = useState<AgentStatus>("approved");
   const [isLoggedIn, setIsLoggedInState] = useState<boolean>(false);
   const [userName, setUserNameState] = useState<string>("");
