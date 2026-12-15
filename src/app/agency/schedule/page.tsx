@@ -29,7 +29,7 @@ import {
   resolveAgentBranchContext,
 } from "@/lib/api";
 import type { Trip, Booking } from "@/lib/types";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 
 interface BranchMomo {
   terminal: string;
