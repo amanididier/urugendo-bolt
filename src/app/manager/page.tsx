@@ -403,7 +403,7 @@ export default function AgencyManagerApp() {
     } catch (err) {
       console.warn("[manager] pending agents fetch error:", err);
     }
-  }, [session?.agencyName, session?.sessionToken]);
+  }, [session?.agencyName]);
 
   useEffect(() => {
     if (checkingSession) return;
