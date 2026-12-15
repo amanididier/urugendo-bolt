@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 
 function normalizePhone(phone: string): string | null {
   if (!phone) return null;
