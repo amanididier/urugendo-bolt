@@ -67,7 +67,7 @@ export default function AgentProfilePage() {
       if (user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("full_name, branch, operator_id, momo_code")
+          .select("full_name, branch, operator_id")
           .eq("id", user.id)
           .maybeSingle();
 
