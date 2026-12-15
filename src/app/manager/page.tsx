@@ -70,6 +70,7 @@ interface ManagerSession {
   email: string;
   managerCode: string;
   agencyName: string;
+  sessionToken?: string;
 }
 
 /* ------------------------------------------------------------------ */
