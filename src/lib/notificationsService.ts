@@ -36,7 +36,7 @@ export interface NotificationInput {
  */
 export async function notifyUser(input: NotificationInput): Promise<string | null> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getActiveSupabase()
       .from("notifications")
       .insert({
         user_id: input.userId,
@@ -71,7 +71,7 @@ export async function notifyPassengersOnTrip(
   template: { title: string; message: string; type?: NotificationType },
 ): Promise<number> {
   try {
-    const { data: bookings, error } = await supabase
+    const { data: bookings, error } = await getActiveSupabase()
       .from("bookings")
       .select("user_id")
       .eq("trip_id", tripId)
@@ -98,7 +98,7 @@ export async function notifyPassengersOnTrip(
       type: template.type || "delay",
     }));
 
-    const { error: insertErr } = await supabase
+    const { error: insertErr } = await getActiveSupabase()
       .from("notifications")
       .insert(rows);
 
@@ -124,7 +124,7 @@ export function subscribeToUserNotifications(
   userId: string,
   onNew: (n: { id: string; title: string; message: string; type: string }) => void,
 ) {
-  const channel = supabase
+  const channel = getActiveSupabase()
     .channel(`user-notifications-${userId}`)
     .on(
       "postgres_changes",
@@ -157,7 +157,7 @@ export function subscribeToUserNotifications(
  */
 export async function markNotificationRead(id: string): Promise<boolean> {
   try {
-    const { error } = await supabase
+    const { error } = await getActiveSupabase()
       .from("notifications")
       .update({ read: true })
       .eq("id", id);
@@ -172,7 +172,7 @@ export async function markNotificationRead(id: string): Promise<boolean> {
  */
 export async function fetchUnreadCount(userId: string): Promise<number> {
   try {
-    const { count, error } = await supabase
+    const { count, error } = await getActiveSupabase()
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
