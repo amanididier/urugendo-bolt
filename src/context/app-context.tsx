@@ -66,7 +66,7 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export function AppProvider({ children }: { children: ReactNode }) {
+export function AppProvider({ children }: { children: ReactNode }) {\n  const pathname = usePathname();
   const [language, setLanguageState] = useState<Language>("EN");
   const [userRole, setUserRoleState] = useState<UserRole>("passenger");
   const [authReady, setAuthReady] = useState(false);
@@ -106,7 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAgentStatusState(savedStatus as AgentStatus);
     }
 
-    const isAgencySurface = typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager"));
+    const isAgencySurface = pathname.startsWith("/agency") || pathname.startsWith("/manager");
     const authClient = isAgencySurface ? agencySupabase : supabase;
 
     authClient.auth.getSession().then(async ({ data: { session } }) => {
@@ -141,7 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .eq("email", userEmail)
           .maybeSingle();
         if (managerRow) {
-          setUserRoleState("manager");
+          if (!isAgencySurface) {\n            await authClient.auth.signOut();\n            setIsLoggedInState(false);\n            setUserNameState("");\n            setUserEmailState("");\n            setUserPhoneState("");\n            localStorage.removeItem("urugendo_is_logged_in");\n            localStorage.removeItem("urugendo_user_name");\n            localStorage.removeItem("urugendo_user_email");\n            localStorage.removeItem("urugendo_user_phone");\n            setUserRoleState("passenger");\n          } else setUserRoleState("manager");
         } else {
           // Resolve agent by real agency_agents columns (email/phone),
           // not by `id = auth.users.id` / `user_id` — those 400.
