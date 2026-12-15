@@ -20,7 +20,7 @@ import {
   CheckCircle2,
   LogOut,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import { useApp } from "@/context/app-context";
 import { Language } from "@/lib/types";
 import { fetchUnreadCount } from "@/lib/notificationsService";
