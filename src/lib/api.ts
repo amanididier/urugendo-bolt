@@ -1,4 +1,8 @@
 import { supabase } from "./supabase";
+import { agencySupabase } from "./supabase-agency";
+
+// Shared data helpers select the matching auth client by app surface.
+const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
 import type { Trip, Booking, Route } from "./types";
 
 // Normalize phone numbers for MTN MoMo payments (Rwanda format handling)
@@ -59,7 +63,7 @@ export async function fetchTrips(
   date?: string,
 ): Promise<Trip[]> {
   try {
-    let query = supabase.from("trips").select(`
+    let query = getActiveSupabase().from("trips").select(`
       id, route_from, route_to, departure_time, arrival_time, duration, travel_date, date,
       price, currency, total_seats, available_seats, empty_seats, bus_type, amenities, plate_number, status,
       origin_branch, origin_branch_id, branch_id,
@@ -314,13 +318,13 @@ export async function createTrip(
       try {
         const em = typeof window !== "undefined" ? (localStorage.getItem("urugendo_agent_email") || localStorage.getItem("urugendo_user_email")) : null;
         if (em) {
-          const { data: ar } = await supabase.from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
+          const { data: ar } = await getActiveSupabase().from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
           const bid = (ar as any)?.branch_id || null;
           if (bid) {
-            const { data: br } = await supabase.from("branches").select("agency_name").eq("id", bid).maybeSingle();
+            const { data: br } = await getActiveSupabase().from("branches").select("agency_name").eq("id", bid).maybeSingle();
             const agency = (br as any)?.agency_name?.trim();
             if (agency) {
-              const { data: op } = await supabase.from("operators").select("id").ilike("name", agency).maybeSingle();
+              const { data: op } = await getActiveSupabase().from("operators").select("id").ilike("name", agency).maybeSingle();
               if ((op as any)?.id) { operatorId = (op as any).id as string; resolvedFromAgent = true; }
               else {
                 // operator row missing — create would 400 otherwise; keep null and let insert fail loudly
@@ -354,11 +358,11 @@ export async function createTrip(
     try {
       const em = typeof window !== "undefined" ? (localStorage.getItem("urugendo_agent_email") || localStorage.getItem("urugendo_user_email")) : null;
       if (em) {
-        const { data: ar } = await supabase.from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
+        const { data: ar } = await getActiveSupabase().from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
         if ((ar as any)?.branch_id) originBranchId = (ar as any).branch_id;
       }
       if (!originBranchId && resolvedFrom) {
-        const { data: br } = await supabase.from("branches").select("id").ilike("name", resolvedFrom).limit(1).maybeSingle();
+        const { data: br } = await getActiveSupabase().from("branches").select("id").ilike("name", resolvedFrom).limit(1).maybeSingle();
         if ((br as any)?.id) originBranchId = (br as any).id;
       }
     } catch {}
@@ -448,7 +452,7 @@ export async function createBooking(bookingData: {
   momoNumber?: string; // The MoMo number used for payment
 }): Promise<{ id: string | null; error?: string }> {
   try {
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: authData } = await getActiveSupabase().auth.getUser();
     if (!authData.user) {
       return { id: null, error: "SIGN_IN_REQUIRED" };
     }
@@ -471,7 +475,7 @@ export async function createBooking(bookingData: {
     try {
       const tid = (bookingData.trip as any)?.id;
       if (tid) {
-        const { data: trow } = await supabase.from("trips").select("origin_branch_id, branch_id").eq("id", tid).maybeSingle();
+        const { data: trow } = await getActiveSupabase().from("trips").select("origin_branch_id, branch_id").eq("id", tid).maybeSingle();
         const anyRow = trow as any;
         if (anyRow?.origin_branch_id) resolvedBranchId = anyRow.origin_branch_id;
         else if (anyRow?.branch_id) resolvedBranchId = anyRow.branch_id;
@@ -481,7 +485,7 @@ export async function createBooking(bookingData: {
       try {
         const originName = (bookingData.trip as any)?.from || (bookingData.trip as any)?.route_from;
         if (originName) {
-          const { data: br } = await supabase.from("branches").select("id").ilike("name", originName).limit(1).maybeSingle();
+          const { data: br } = await getActiveSupabase().from("branches").select("id").ilike("name", originName).limit(1).maybeSingle();
           if ((br as any)?.id) resolvedBranchId = (br as any).id;
         }
       } catch {}
@@ -540,7 +544,7 @@ export async function decrementAvailableSeats(
   tripId: string,
 ): Promise<boolean> {
   try {
-    const { error: rpcError } = await supabase.rpc(
+    const { error: rpcError } = await getActiveSupabase().rpc(
       "decrement_available_seats",
       {
         p_trip_id: tripId,
@@ -585,7 +589,7 @@ export async function fetchBookingById(
   idOrCode: string,
 ): Promise<Booking | null> {
   try {
-    let query = supabase.from("bookings").select(`
+    let query = getActiveSupabase().from("bookings").select(`
       *,
       trip:trips(
         *,
@@ -935,10 +939,10 @@ export async function resolveAgentBranchContext(): Promise<AgentBranchContext> {
     // Best-effort: try to resolve from email only if storage was wiped
     if (email) {
       try {
-        const { data: ar } = await supabase.from("agency_agents").select("id,branch_id,branch_name,agency_name,name,email").eq("email", email).maybeSingle();
+        const { data: ar } = await getActiveSupabase().from("agency_agents").select("id,branch_id,branch_name,agency_name,name,email").eq("email", email).maybeSingle();
         const row = ar as any;
         if (row?.branch_id) {
-          const { data: br } = await supabase.from("branches").select("id,name,agency_name,station_code,momo_code,phone,location,agent_name,agent_email").eq("id", row.branch_id).maybeSingle();
+          const { data: br } = await getActiveSupabase().from("branches").select("id,name,agency_name,station_code,momo_code,phone,location,agent_name,agent_email").eq("id", row.branch_id).maybeSingle();
           const b = br as any;
           if (b) {
             return {
@@ -985,7 +989,7 @@ export async function resolveAgentBranchContext(): Promise<AgentBranchContext> {
     let agentName: string | null = exactBranch.agent_name || null;
     if (email) {
       try {
-        const { data: ar } = await supabase.from("agency_agents").select("id,name,email,branch_id,branch_name,agency_name").eq("email", email).maybeSingle();
+        const { data: ar } = await getActiveSupabase().from("agency_agents").select("id,name,email,branch_id,branch_name,agency_name").eq("email", email).maybeSingle();
         const row = ar as any;
         if (row) {
           agentName = row.name || agentName;
@@ -1028,7 +1032,7 @@ export async function repairAgentBranchOwnership(
   opts: { email: string; agencyName: string; branchName: string; branchId: string; agentName?: string | null },
 ): Promise<void> {
   try {
-    await supabase.from("agency_agents")
+    await getActiveSupabase().from("agency_agents")
       .update({
         agency_name: opts.agencyName.trim(),
         branch_name: opts.branchName.trim(),
@@ -1110,7 +1114,7 @@ export async function validateAgentBranchOwnershipOrLogout(opts: {
     const memail = localStorage.getItem("urugendo_manager_email");
     if (!mid || !mcode || !memail) {
       clearUrugendoSweepableStorage();
-      try { await supabase.auth.signOut(); } catch {}
+      try { await getActiveSupabase().auth.signOut(); } catch {}
       window.location.href = loginHref;
       return false;
     }
@@ -1142,7 +1146,7 @@ export async function validateAgentBranchOwnershipOrLogout(opts: {
   if (needsLogout) {
     console.warn("[branch-safety] logging out due to:", reason, { ctx: { matched: ctx.matched, branchName: ctx.branchName, ownershipVerified: ctx.ownershipVerified }, cachedId });
     clearUrugendoSweepableStorage();
-    try { await supabase.auth.signOut(); } catch {}
+    try { await getActiveSupabase().auth.signOut(); } catch {}
     // Hard reload (clears all in-memory React state)
     window.location.href = loginHref;
     return false;
