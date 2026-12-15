@@ -15,6 +15,7 @@ import {
   fetchDatabaseBranches,
 } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
+import { agencySupabase } from "@/lib/supabase-agency";
 import { notifyUser } from "@/lib/notificationsService";
 // Removed unused NotificationsPage import to prevent strict TS warnings
 
@@ -105,7 +106,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAgentStatusState(savedStatus as AgentStatus);
     }
 
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    const isAgencySurface = typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager"));
+    const authClient = isAgencySurface ? agencySupabase : supabase;
+
+    authClient.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
         const meta = session.user.user_metadata;
         const resolvedName =
@@ -154,7 +158,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const em = (session.user.email || "").trim().toLowerCase();
             if (em) {
               try {
-                const { data } = await supabase.from("agency_agents").select("id").eq("email", em).maybeSingle();
+                const { data } = await authClient.from("agency_agents").select("id").eq("email", em).maybeSingle();
                 isAgent = !!data;
               } catch {}
             }
@@ -182,7 +186,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthReady(true);
     });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(
+    const { data: authListener } = authClient.auth.onAuthStateChange(
       async (_event, session) => {
         if (session?.user) {
           const meta = session.user.user_metadata;
