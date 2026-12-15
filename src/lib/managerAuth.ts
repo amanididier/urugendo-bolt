@@ -15,7 +15,7 @@
 // Developers can generate password hashes using the exported
 // generateManagerPasswordHash helper for seeding new managers via SQL/migration.
 
-import { supabase } from "./supabase";
+import { supabase } from "./supabase-agency";
 
 export interface ManagerRecord {
   id: string;
