@@ -184,8 +184,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
           setUserRoleState(isManager ? "manager" : isAgent ? "agent" : "passenger");
         }
+      } else if (pathname.startsWith("/manager") && localStorage.getItem("urugendo_manager_id") && localStorage.getItem("urugendo_manager_email")) {
+        // Managers use the signed Edge Function session token rather than Supabase Auth.
+        const managerName = localStorage.getItem("urugendo_manager_name") || "Manager";
+        const managerEmail = localStorage.getItem("urugendo_manager_email") || "";
+        setIsLoggedInState(true);
+        setUserNameState(managerName);
+        setUserEmailState(managerEmail);
+        setUserRoleState("manager");
+        localStorage.setItem("urugendo_agency_is_logged_in", "true");
+        localStorage.setItem("urugendo_agency_user_name", managerName);
+        localStorage.setItem("urugendo_agency_user_email", managerEmail);
       } else {
-        // A localStorage display cache is never proof of authentication.
+        // A localStorage display cache is never proof of passenger/agent authentication.
         setIsLoggedInState(false);
         setUserNameState("");
         setUserEmailState("");
