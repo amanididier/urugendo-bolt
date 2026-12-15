@@ -208,7 +208,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           localStorage.removeItem("urugendo_user_email");
           localStorage.removeItem("urugendo_user_phone");
         }
-        setAuthReady(true);
+        // Do not mark auth ready for INITIAL_SESSION here: the initial getSession
+        // flow below must finish resolving the user's agency role first.
+        if (_event !== "INITIAL_SESSION") setAuthReady(true);
       },
     );
 
