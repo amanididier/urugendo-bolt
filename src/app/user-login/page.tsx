@@ -105,6 +105,23 @@ function UserLoginContent() {
         if (signInErr) throw signInErr;
       }
 
+      if (!isSignUp) {
+        const { data: signedIn } = await supabase.auth.getUser();
+        const signedInEmail = (signedIn.user?.email || authEmail).trim().toLowerCase();
+        const [managerCheck, agentCheck, profileCheck] = await Promise.all([
+          supabase.from("agency_managers").select("id").eq("email", signedInEmail).maybeSingle(),
+          supabase.from("agency_agents").select("id").eq("email", signedInEmail).maybeSingle(),
+          signedIn.user?.id
+            ? supabase.from("profiles").select("role").eq("id", signedIn.user.id).maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        const accountRole = String(profileCheck.data?.role || "").toLowerCase();
+        if (managerCheck.data || agentCheck.data || accountRole === "agent" || accountRole === "manager") {
+          await supabase.auth.signOut();
+          throw new Error("This is an agency account. Please sign in through the Agency Portal instead.");
+        }
+      }
+
       if (typeof window !== "undefined") {
         localStorage.setItem("urugendo_role", "passenger");
         localStorage.setItem("urugendo_is_logged_in", "true");
