@@ -32,6 +32,7 @@ interface AppContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   userRole: UserRole;
+  authReady: boolean;
   setUserRole: (role: UserRole) => void;
   agentStatus: AgentStatus;
   setAgentStatus: (status: AgentStatus) => void;
@@ -175,6 +176,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (savedPhone) setUserPhoneState(savedPhone);
         setUserRoleState("passenger");
       }
+      setAuthReady(true);
+    }).catch((error) => {
+      console.error("[auth] failed to restore saved session:", error);
+      setAuthReady(true);
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange(
@@ -195,7 +200,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
           localStorage.setItem("urugendo_is_logged_in", "true");
           localStorage.setItem("urugendo_user_name", resolvedName);
           localStorage.setItem("urugendo_user_email", resolvedEmail);
+        } else if (_event === "SIGNED_OUT") {
+          setIsLoggedInState(false);
+          setUserRoleState("passenger");
+          localStorage.removeItem("urugendo_is_logged_in");
+          localStorage.removeItem("urugendo_user_name");
+          localStorage.removeItem("urugendo_user_email");
+          localStorage.removeItem("urugendo_user_phone");
         }
+        setAuthReady(true);
       },
     );
 
