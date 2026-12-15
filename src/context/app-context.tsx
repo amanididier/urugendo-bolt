@@ -8,6 +8,7 @@ import {
   useEffect,
   ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { Language, Trip, Booking, PaymentMethod } from "@/lib/types";
 import {
   sampleBookings,
@@ -66,7 +67,8 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-export function AppProvider({ children }: { children: ReactNode }) {\n  const pathname = usePathname();
+export function AppProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [language, setLanguageState] = useState<Language>("EN");
   const [userRole, setUserRoleState] = useState<UserRole>("passenger");
   const [authReady, setAuthReady] = useState(false);
@@ -135,13 +137,24 @@ export function AppProvider({ children }: { children: ReactNode }) {\n  const pa
         // identifies them? Manager role is determined by presence in
         // agency_managers table (see managerAuth.ts).
         const userEmail = session.user.email || "";
-        const { data: managerRow } = await supabase
+        const { data: managerRow } = await authClient
           .from("agency_managers")
           .select("id")
           .eq("email", userEmail)
           .maybeSingle();
         if (managerRow) {
-          if (!isAgencySurface) {\n            await authClient.auth.signOut();\n            setIsLoggedInState(false);\n            setUserNameState("");\n            setUserEmailState("");\n            setUserPhoneState("");\n            localStorage.removeItem("urugendo_is_logged_in");\n            localStorage.removeItem("urugendo_user_name");\n            localStorage.removeItem("urugendo_user_email");\n            localStorage.removeItem("urugendo_user_phone");\n            setUserRoleState("passenger");\n          } else setUserRoleState("manager");
+          if (!isAgencySurface) {
+            await authClient.auth.signOut();
+            setIsLoggedInState(false);
+            setUserNameState("");
+            setUserEmailState("");
+            setUserPhoneState("");
+            localStorage.removeItem("urugendo_is_logged_in");
+            localStorage.removeItem("urugendo_user_name");
+            localStorage.removeItem("urugendo_user_email");
+            localStorage.removeItem("urugendo_user_phone");
+            setUserRoleState("passenger");
+          } else setUserRoleState("manager");
         } else {
           // Resolve agent by real agency_agents columns (email/phone),
           // not by `id = auth.users.id` / `user_id` — those 400.
@@ -163,22 +176,31 @@ export function AppProvider({ children }: { children: ReactNode }) {\n  const pa
               } catch {}
             }
           }
-          if (isAgent) setUserRoleState("agent");
+          if (isAgent && !isAgencySurface) {
+            await authClient.auth.signOut();
+            setIsLoggedInState(false);
+            setUserNameState("");
+            setUserEmailState("");
+            setUserPhoneState("");
+            localStorage.removeItem("urugendo_is_logged_in");
+            localStorage.removeItem("urugendo_user_name");
+            localStorage.removeItem("urugendo_user_email");
+            localStorage.removeItem("urugendo_user_phone");
+            setUserRoleState("passenger");
+          } else if (isAgent) setUserRoleState("agent");
           else setUserRoleState("passenger");
         }
       } else {
-        // No session — clear cached identity, do NOT keep stale role.
-        const savedLogin = localStorage.getItem("urugendo_is_logged_in");
-        if (savedLogin !== null) {
-          setIsLoggedInState(savedLogin === "true");
-        }
-        const savedName = localStorage.getItem("urugendo_user_name");
-        if (savedName) setUserNameState(savedName);
-        const savedEmail = localStorage.getItem("urugendo_user_email");
-        if (savedEmail) setUserEmailState(savedEmail);
-        const savedPhone = localStorage.getItem("urugendo_user_phone");
-        if (savedPhone) setUserPhoneState(savedPhone);
+        // A localStorage display cache is never proof of authentication.
+        setIsLoggedInState(false);
+        setUserNameState("");
+        setUserEmailState("");
+        setUserPhoneState("");
         setUserRoleState("passenger");
+        localStorage.removeItem("urugendo_is_logged_in");
+        localStorage.removeItem("urugendo_user_name");
+        localStorage.removeItem("urugendo_user_email");
+        localStorage.removeItem("urugendo_user_phone");
       }
       setAuthReady(true);
     }).catch((error) => {
@@ -221,7 +243,7 @@ export function AppProvider({ children }: { children: ReactNode }) {\n  const pa
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const checkInterval = setInterval(() => {
