@@ -376,7 +376,7 @@ function AgencyScheduleContent() {
       await loadTrips();
     } else {
       setError(
-        "Failed to create departure. Account may not be linked to an operator.",
+        "We couldn't create this departure. Your agency or branch assignment may be incomplete, or your account may not have permission to schedule trips. Please refresh and try again; if it continues, ask your agency manager to verify your account and branch assignment.",
       );
     }
   };
