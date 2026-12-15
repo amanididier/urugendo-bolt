@@ -60,6 +60,45 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const { setUserRole, setAgentStatus } = useApp();
 
+  // Keep an existing agency session alive across reloads and direct visits to login.
+  // Supabase persists the refresh token in this browser profile; only explicit logout clears it.
+  useEffect(() => {
+    let active = true;
+    const restoreExistingSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active || !session?.user) return;
+      const userEmail = (session.user.email || "").trim().toLowerCase();
+      if (userEmail) {
+        const { data: manager } = await supabase
+          .from("agency_managers")
+          .select("id")
+          .eq("email", userEmail)
+          .maybeSingle();
+        if (!active) return;
+        if (manager) {
+          setUserRole("manager");
+          router.replace("/manager");
+          return;
+        }
+      }
+      const [{ data: profile }, { data: agent }] = await Promise.all([
+        supabase.from("profiles").select("status, role").eq("id", session.user.id).maybeSingle(),
+        userEmail
+          ? supabase.from("agency_agents").select("status, is_approved").eq("email", userEmail).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+      if (!active) return;
+      const isApprovedAgent = profile?.status === "approved" || agent?.status === "approved" || agent?.is_approved === true;
+      if (isApprovedAgent) {
+        setUserRole("agent");
+        setAgentStatus("approved");
+        router.replace("/agency/dashboard");
+      }
+    };
+    restoreExistingSession().catch((error) => console.warn("[login] session restore check failed:", error));
+    return () => { active = false; };
+  }, [router, setUserRole, setAgentStatus]);
+
   const [isSignUp, setIsSignUp] = useState(false);
 
   const [fullName, setFullName] = useState("");
