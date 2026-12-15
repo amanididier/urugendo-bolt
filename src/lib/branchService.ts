@@ -123,7 +123,7 @@ export async function fetchBranchRevenue(
   const { startDate, endDate } = periodDateRange(period, now);
 
   try {
-    const tripsRes = await supabase
+    const tripsRes = await getActiveSupabase()
           .from("trips")
           .select(
             "id, price, total_seats, empty_seats, travel_date, departure_time, status, origin_branch_id, branch_id",
@@ -142,7 +142,7 @@ export async function fetchBranchRevenue(
 
     let bookings: any[] = [];
     if (tripIds.length > 0) {
-      const bookingsRes = await supabase
+      const bookingsRes = await getActiveSupabase()
         .from("bookings")
         .select("trip_id, fare_amount, total_amount, status, payment_status")
         .in("trip_id", tripIds);
@@ -238,7 +238,7 @@ export async function updateManagerPassword(
   newPass: string,
 ): Promise<{ ok: boolean; message: string }> {
   try {
-    const { data: mgr, error } = await supabase
+    const { data: mgr, error } = await getActiveSupabase()
       .from("agency_managers")
       .select("id, password_hash")
       .eq("id", managerId)
@@ -252,7 +252,7 @@ export async function updateManagerPassword(
       return { ok: false, message: "Current master password is incorrect." };
     }
 
-    const { error: updateErr } = await supabase
+    const { error: updateErr } = await getActiveSupabase()
       .from("agency_managers")
       .update({ password_hash: newPass })
       .eq("id", managerId);
