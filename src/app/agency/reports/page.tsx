@@ -68,7 +68,7 @@ const getBranchName = (branch: AgencyBranch | "All"): string => {
 
 export default function AgencyReportsPage() {
   const router = useRouter();
-  const { userRole } = useApp();
+  const { userRole, authReady } = useApp();
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -359,7 +359,7 @@ export default function AgencyReportsPage() {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
-  if (userRole !== "agent") return null;
+  if (!authReady || userRole !== "agent") return null;
 
   if (loading) {
     return (
