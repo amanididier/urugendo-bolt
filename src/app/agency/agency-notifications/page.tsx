@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, Ticket, Bus, Megaphone, Check, Trash2, Clock, AlertTriangle, Building2, CheckCircle2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import { markNotificationRead } from "@/lib/notificationsService";
 
 interface AgentNotifRow {
