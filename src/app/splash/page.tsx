@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/app-context";
 import { t } from "@/lib/translations";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
 export default function SplashScreen() {
   const router = useRouter();
@@ -14,7 +14,7 @@ export default function SplashScreen() {
 
   // PWA Install Prompt state
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [showInstallBanner, setShowInstallBanner] = useState(false);
+  const [installHelp, setInstallHelp] = useState("");
 
   const continueAsPassenger = () => {
     if (typeof window !== "undefined")
@@ -28,11 +28,11 @@ export default function SplashScreen() {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as any);
-      setShowInstallBanner(true);
+
     };
 
     const handleAppInstalled = () => {
-      setShowInstallBanner(false);
+
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -46,17 +46,16 @@ export default function SplashScreen() {
   }, []);
 
   const handleInstallApp = async () => {
-    if (!deferredPrompt) {
-      window.alert(language === "RW"
-        ? "Fungura urubuga muri Chrome cyangwa Safari, hanyuma uhitemo Add to Home Screen. Play Store na App Store bizongerwamo porogaramu nizimara gusohoka."
-        : "Open this site in Chrome or Safari and choose Add to Home Screen. Play Store and App Store links will be added after the native apps are published.");
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      setDeferredPrompt(null);
       return;
     }
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    console.log(`User ${outcome} installing app`);
-    setDeferredPrompt(null);
-    setShowInstallBanner(false);
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    setInstallHelp(isIos
+      ? (language === "RW" ? "Kanda Share muri Safari, uhitemo Add to Home Screen." : "In Safari, tap Share, then Add to Home Screen.")
+      : (language === "RW" ? "Fungura menu ya browser uhitemo Install app cyangwa Add to Home Screen." : "Use your browser menu and choose Install app or Add to Home Screen."));
   };
 
   return (
@@ -151,80 +150,7 @@ export default function SplashScreen() {
 
           
 
-          {/* PWA Install Banner — Apple-level slide-down card with favicon */}
-          <AnimatePresence>
-            {showInstallBanner && deferredPrompt && (
-              <motion.div
-                initial={{ opacity: 0, y: 40, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 40, scale: 0.97 }}
-                transition={{ type: "spring", damping: 24, stiffness: 320 }}
-                className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-[352px] px-4"
-              >
-                <div className="relative bg-[#F7F8FA]/95 backdrop-blur-2xl border border-white/60 rounded-3xl p-4 shadow-2xl shadow-black/20 ring-1 ring-black/5">
-                  <button
-                    type="button"
-                    onClick={() => setShowInstallBanner(false)}
-                    className="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-200/70 hover:bg-slate-300/80 flex items-center justify-center text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
-                    aria-label="Dismiss"
-                  >
-                    <X size={14} />
-                  </button>
-
-                  <div className="flex items-start gap-3.5 pr-8">
-                    <div className="w-12 h-12 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 flex items-center justify-center overflow-hidden flex-shrink-0">
-                      <Image
-                        src="/favicon.png"
-                        alt="Urugendo"
-                        width={40}
-                        height={40}
-                        priority
-                        className="object-contain"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0 pt-0.5">
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <p className="font-black text-[15px] text-slate-900 tracking-tight leading-none">
-                          Urugendo
-                        </p>
-                        <span className="text-[9px] font-black text-white bg-[#00B85C] px-1.5 py-0.5 rounded-md uppercase tracking-wider">
-                          App
-                        </span>
-                      </div>
-                      <p className="text-[12.5px] font-semibold text-slate-700 leading-snug mt-1">
-                        {language === "RW"
-                          ? "Ongeraho Urugendo kuri ecran yawe"
-                          : "Add Urugendo to your Home Screen"}
-                      </p>
-                      <p className="text-[11px] text-slate-500 font-medium leading-snug mt-1">
-                        {language === "RW"
-                          ? "Gusubiza ntarengwa, kunoza kumenya."
-                          : "One-tap access, offline icon, faster launches."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 mt-3.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowInstallBanner(false)}
-                      className="py-2.5 rounded-2xl text-[12px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer"
-                    >
-                      {language === "RW" ? "Ntabwo" : "Not now"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleInstallApp}
-                      className="py-2.5 rounded-2xl text-[12px] font-black text-white bg-[#00B85C] hover:bg-[#009e50] shadow-md shadow-emerald-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      {language === "RW" ? "Kora Ibiranga" : "Install"}
-                      <ArrowRight size={14} />
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {installHelp && <p className="text-center text-xs text-white/80">{installHelp}</p>}
 
 
         </div>
