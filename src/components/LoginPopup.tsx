@@ -206,44 +206,9 @@ export function LoginPopup({ onClose }: LoginPopupProps) {
                   <LogIn size={18} className="text-text-muted shrink-0" />
                 </button>
 
-                <button
-                  onClick={() => {
-                    onClose();
-                    router.push("/agency-login");
-                  }}
-                  className="w-full p-4 rounded-xl border border-border flex items-center gap-3 hover:bg-surface-secondary transition-colors text-left cursor-pointer"
-                >
-                  <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-                    <Bus size={20} className="text-blue-600" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-[14px] font-bold text-text-primary">
-                      Agency Agent Login
-                    </div>
-                    <div className="text-[11px] text-text-muted">
-                      Manage trips, verify tickets, reports
-                    </div>
-                  </div>
-                  <LogIn size={18} className="text-text-muted shrink-0" />
-                </button>
+                
 
-                <button
-                  onClick={() => setActiveTab("manager")}
-                  className="w-full p-4 rounded-xl border border-purple-200 bg-purple-50/50 flex items-center gap-3 hover:bg-purple-100/50 transition-colors text-left cursor-pointer"
-                >
-                  <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center shrink-0">
-                    <ShieldAlert size={20} className="text-purple-600" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-[14px] font-bold text-purple-950">
-                      Manager Portal
-                    </div>
-                    <div className="text-[11px] text-purple-700">
-                      Manage branches, agent approvals & MoMo
-                    </div>
-                  </div>
-                  <LogIn size={18} className="text-purple-600 shrink-0" />
-                </button>
+                
               </div>
 
               <button
