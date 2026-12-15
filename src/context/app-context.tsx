@@ -112,8 +112,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const authClient = isAgencySurface ? agencySupabase : supabase;
     let active = true;
     setAuthReady(false);
+    setIsLoggedInState(false);
+    setUserNameState("");
+    setUserEmailState("");
+    setUserPhoneState("");
     if (!isAgencySurface) {
-      setIsLoggedInState(false);
       setUserNameState("");
       setUserEmailState("");
       setUserPhoneState("");
@@ -168,10 +171,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUserNameState(resolvedName);
           setUserEmailState(resolvedEmail);
           if (resolvedPhone) setUserPhoneState(resolvedPhone);
-          localStorage.setItem("urugendo_is_logged_in", "true");
-          localStorage.setItem("urugendo_user_name", resolvedName);
-          localStorage.setItem("urugendo_user_email", resolvedEmail);
-          if (resolvedPhone) localStorage.setItem("urugendo_user_phone", resolvedPhone);
+          if (isAgencySurface) {
+            localStorage.setItem("urugendo_agency_is_logged_in", "true");
+            localStorage.setItem("urugendo_agency_user_name", resolvedName);
+            localStorage.setItem("urugendo_agency_user_email", resolvedEmail);
+            if (resolvedPhone) localStorage.setItem("urugendo_agency_user_phone", resolvedPhone);
+          } else {
+            localStorage.setItem("urugendo_is_logged_in", "true");
+            localStorage.setItem("urugendo_user_name", resolvedName);
+            localStorage.setItem("urugendo_user_email", resolvedEmail);
+            if (resolvedPhone) localStorage.setItem("urugendo_user_phone", resolvedPhone);
+          }
           setUserRoleState(isManager ? "manager" : isAgent ? "agent" : "passenger");
         }
       } else {
@@ -181,10 +191,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUserEmailState("");
         setUserPhoneState("");
         setUserRoleState("passenger");
-        localStorage.removeItem("urugendo_is_logged_in");
-        localStorage.removeItem("urugendo_user_name");
-        localStorage.removeItem("urugendo_user_email");
-        localStorage.removeItem("urugendo_user_phone");
+        if (isAgencySurface) {
+          localStorage.removeItem("urugendo_agency_is_logged_in");
+          localStorage.removeItem("urugendo_agency_user_name");
+          localStorage.removeItem("urugendo_agency_user_email");
+          localStorage.removeItem("urugendo_agency_user_phone");
+        } else {
+          localStorage.removeItem("urugendo_is_logged_in");
+          localStorage.removeItem("urugendo_user_name");
+          localStorage.removeItem("urugendo_user_email");
+          localStorage.removeItem("urugendo_user_phone");
+        }
       }
       if (active) setAuthReady(true);
     }).catch((error) => {
@@ -202,10 +219,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUserNameState("");
           setUserEmailState("");
           setUserPhoneState("");
-          localStorage.removeItem("urugendo_is_logged_in");
-          localStorage.removeItem("urugendo_user_name");
-          localStorage.removeItem("urugendo_user_email");
-          localStorage.removeItem("urugendo_user_phone");
+          if (isAgencySurface) {
+            localStorage.removeItem("urugendo_agency_is_logged_in");
+            localStorage.removeItem("urugendo_agency_user_name");
+            localStorage.removeItem("urugendo_agency_user_email");
+            localStorage.removeItem("urugendo_agency_user_phone");
+          } else {
+            localStorage.removeItem("urugendo_is_logged_in");
+            localStorage.removeItem("urugendo_user_name");
+            localStorage.removeItem("urugendo_user_email");
+            localStorage.removeItem("urugendo_user_phone");
+          }
         }
         // Session identity is exposed only after getSession() has resolved the account type.
         if (_event !== "INITIAL_SESSION") setAuthReady(true);
@@ -279,23 +303,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setIsLoggedIn = useCallback((loggedIn: boolean) => {
     setIsLoggedInState(loggedIn);
-    localStorage.setItem("urugendo_is_logged_in", String(loggedIn));
-  }, []);
+    localStorage.setItem(pathname.startsWith("/agency") || pathname.startsWith("/manager") ? "urugendo_agency_is_logged_in" : "urugendo_is_logged_in", String(loggedIn));
+  }, [pathname]);
 
   const setUserName = useCallback((name: string) => {
     setUserNameState(name);
-    localStorage.setItem("urugendo_user_name", name);
-  }, []);
+    localStorage.setItem(pathname.startsWith("/agency") || pathname.startsWith("/manager") ? "urugendo_agency_user_name" : "urugendo_user_name", name);
+  }, [pathname]);
 
   const setUserEmail = useCallback((email: string) => {
     setUserEmailState(email);
-    localStorage.setItem("urugendo_user_email", email);
-  }, []);
+    localStorage.setItem(pathname.startsWith("/agency") || pathname.startsWith("/manager") ? "urugendo_agency_user_email" : "urugendo_user_email", email);
+  }, [pathname]);
 
   const setUserPhone = useCallback((phone: string) => {
     setUserPhoneState(phone);
-    localStorage.setItem("urugendo_user_phone", phone);
-  }, []);
+    localStorage.setItem(pathname.startsWith("/agency") || pathname.startsWith("/manager") ? "urugendo_agency_user_phone" : "urugendo_user_phone", phone);
+  }, [pathname]);
 
   const [search, setSearchState] = useState<SearchState>({
     from: "",
