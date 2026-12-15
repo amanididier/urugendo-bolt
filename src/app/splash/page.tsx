@@ -226,16 +226,7 @@ export default function SplashScreen() {
             )}
           </AnimatePresence>
 
-          <div className="pt-4 text-center">
-            <button
-              onClick={() => router.push("/agency/agency-login")}
-              className="text-[11px] font-medium text-white/35 hover:text-white/60 underline underline-offset-4 decoration-white/20 transition-colors cursor-pointer"
-            >
-              {language === "RW"
-                ? "Injira nka Agent cyangwa Manager"
-                : "Agency Agent / Manager Portal"}
-            </button>
-          </div>
+
         </div>
       </div>
     </div>
