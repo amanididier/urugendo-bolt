@@ -77,7 +77,6 @@ export default function AgentProfilePage() {
             setBranchName(profile.branch);
             resolvedBranch = profile.branch;
           }
-          if (profile.momo_code) setMomoCode(profile.momo_code);
 
           if (profile.operator_id) {
             const { data: op } = await supabase
