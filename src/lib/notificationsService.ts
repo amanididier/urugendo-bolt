@@ -10,6 +10,7 @@
 
 import { supabase } from "./supabase";
 import { agencySupabase } from "./supabase-agency";
+
 const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
 
 export type NotificationType =
