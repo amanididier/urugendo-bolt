@@ -92,7 +92,7 @@ function AgencyScheduleContent() {
   const searchParams = useSearchParams();
   const selectedTripId = searchParams.get("tripId");
 
-  const { userRole } = useApp();
+  const { userRole, authReady } = useApp();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [specificTrip, setSpecificTrip] = useState<Trip | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
