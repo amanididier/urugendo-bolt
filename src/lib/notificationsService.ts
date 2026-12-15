@@ -9,6 +9,8 @@
 // the demo phase; tighten when real auth roles exist.
 
 import { supabase } from "./supabase";
+import { agencySupabase } from "./supabase-agency";
+const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
 
 export type NotificationType =
   | "verification"
@@ -145,7 +147,7 @@ export function subscribeToUserNotifications(
     )
     .subscribe();
   return () => {
-    supabase.removeChannel(channel);
+    getActiveSupabase().removeChannel(channel);
   };
 }
 
