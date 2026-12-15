@@ -50,7 +50,7 @@ import {
   markPaymentVerified,
   markPaymentRejected,
 } from "@/lib/paymentProvider";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import type { Trip, Booking, AgencyBranch } from "@/lib/types";
 
 export interface ExtendedBooking extends Omit<Partial<Booking>, "status"> {
