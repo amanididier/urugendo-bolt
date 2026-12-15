@@ -23,6 +23,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
     pathname.startsWith("/splash") ||
     pathname.startsWith("/user-login") ||
     pathname.startsWith("/agency/agency-login") ||
+    pathname === "/agency" ||
     pathname.startsWith("/manager") ||
     isFounder;
 
