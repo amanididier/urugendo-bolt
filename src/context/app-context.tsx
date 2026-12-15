@@ -194,34 +194,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
 
     const { data: authListener } = authClient.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (_event, _session) => {
         if (!active) return;
-        if (session?.user) {
-          const meta = session.user.user_metadata;
-          const resolvedName =
-            meta?.full_name ||
-            meta?.name ||
-            session.user.email?.split("@")[0] ||
-            "Traveler";
-          const resolvedEmail = session.user.email || "";
-
-          setIsLoggedInState(true);
-          setUserNameState(resolvedName);
-          setUserEmailState(resolvedEmail);
-
-          localStorage.setItem("urugendo_is_logged_in", "true");
-          localStorage.setItem("urugendo_user_name", resolvedName);
-          localStorage.setItem("urugendo_user_email", resolvedEmail);
-        } else if (_event === "SIGNED_OUT") {
+        if (_event === "SIGNED_OUT") {
           setIsLoggedInState(false);
           setUserRoleState("passenger");
+          setUserNameState("");
+          setUserEmailState("");
+          setUserPhoneState("");
           localStorage.removeItem("urugendo_is_logged_in");
           localStorage.removeItem("urugendo_user_name");
           localStorage.removeItem("urugendo_user_email");
           localStorage.removeItem("urugendo_user_phone");
         }
-        // Do not mark auth ready for INITIAL_SESSION here: the initial getSession
-        // flow below must finish resolving the user's agency role first.
+        // Session identity is exposed only after getSession() has resolved the account type.
         if (_event !== "INITIAL_SESSION") setAuthReady(true);
       },
     );
