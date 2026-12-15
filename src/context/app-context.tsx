@@ -151,6 +151,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           authClient.from("agency_managers").select("id").eq("email", userEmail).maybeSingle(),
           authClient.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
         ]);
+        if (!active) return;
         const profileRole = String(profileRoleRow?.role || "").toLowerCase();
         const isManagerAccount = !!managerRow || profileRole === "manager";
         if (isManagerAccount) {
@@ -178,6 +179,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               } catch {}
             }
           }
+          if (!active) return;
           if (isAgent && !isAgencySurface) {
             await authClient.auth.signOut();
             setIsLoggedInState(false);
@@ -213,6 +215,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const { data: authListener } = authClient.auth.onAuthStateChange(
       async (_event, session) => {
+        if (!active) return;
         if (session?.user) {
           const meta = session.user.user_metadata;
           const resolvedName =
