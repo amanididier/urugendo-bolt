@@ -1,4 +1,6 @@
 import { supabase } from "@/lib/supabase";
+import { agencySupabase } from "@/lib/supabase-agency";
+const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
 import { getRwandaToday } from "@/lib/dateUtils";
 import {
   computePaperPassengers,
@@ -57,7 +59,7 @@ export interface BranchRecord {
 
 export async function fetchAgencyBranches(agencyName?: string): Promise<BranchRecord[]> {
   try {
-    let query = supabase.from("branches").select("id, name, location, agency_name, station_code, momo_code, phone, agent_name, agent_email, stats");
+    let query = getActiveSupabase().from("branches").select("id, name, location, agency_name, station_code, momo_code, phone, agent_name, agent_email, stats");
     if (agencyName) query = query.eq("agency_name", agencyName);
     const { data, error } = await query;
     if (error || !data) {
@@ -202,7 +204,7 @@ export async function createNewBranch(branch: BranchRecord): Promise<boolean> {
     };
     if (branch.agencyName) payload.agency_name = branch.agencyName;
     if (branch.stationCode) payload.station_code = branch.stationCode.toUpperCase().trim();
-    const { error } = await supabase.from("branches").insert(payload);
+    const { error } = await getActiveSupabase().from("branches").insert(payload);
 
     if (error) {
       console.warn("[branchService] error creating branch:", error);
@@ -217,7 +219,7 @@ export async function createNewBranch(branch: BranchRecord): Promise<boolean> {
 
 export async function deleteBranch(branchId: string): Promise<boolean> {
   try {
-    const { error } = await supabase.from("branches").delete().eq("id", branchId);
+    const { error } = await getActiveSupabase().from("branches").delete().eq("id", branchId);
     if (error) {
       console.warn("[branchService] error deleting branch:", error);
       return false;
