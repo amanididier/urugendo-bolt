@@ -152,14 +152,13 @@ export default function AgencyReportsPage() {
   }, [selectedDate, filterPeriod]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
-  useEffect(() => {
+    if (!authReady) return;
     if (userRole !== "agent") {
-      router.push("/agency/agency-login");
+      router.replace("/agency/agency-login");
+      return;
     }
-  }, [userRole, router]);
+    void loadData();
+  }, [authReady, userRole, router, loadData]);
 
   const handleScrollRight = () => {
     if (scrollContainerRef.current) {
