@@ -23,7 +23,7 @@ const passengerTabs = [
 ];
 
 const agentTabs = [
-  { path: "/agency", icon: Bus, label: "Dashboard" },
+  { path: "/agency/dashboard", icon: Bus, label: "Dashboard" },
   { path: "/agency/schedule", icon: Calendar, label: "Schedule" },
   { path: "/agency/reports", icon: FileText, label: "Reports" },
   { path: "/agency/profile", icon: Settings, label: "Profile" },
@@ -76,9 +76,9 @@ export function BottomNav({ role }: BottomNavProps) {
 
   const isActive = (path: string) => {
     if (path === "/home") return pathname === "/home";
-    if (path === "/agency")
+    if (path === "/agency/dashboard")
       return (
-        pathname === "/agency" ||
+        pathname === "/agency/dashboard" ||
         (pathname.startsWith("/agency") &&
           !pathname.includes("schedule") &&
           !pathname.includes("reports") &&
