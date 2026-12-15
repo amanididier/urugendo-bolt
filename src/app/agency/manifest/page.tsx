@@ -17,7 +17,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { fetchTripsByDate, updateTripEmptySeats, resolveAgentBranchContext } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import type { AgencyBranch, Trip } from "@/lib/types";
 import { getRwandaToday } from "@/lib/dateUtils";
 import {
