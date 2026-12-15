@@ -110,8 +110,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const isAgencySurface = pathname.startsWith("/agency") || pathname.startsWith("/manager");
     const authClient = isAgencySurface ? agencySupabase : supabase;
+    let active = true;
+    setAuthReady(false);
+    if (!isAgencySurface) {
+      setIsLoggedInState(false);
+      setUserNameState("");
+      setUserEmailState("");
+      setUserPhoneState("");
+      setUserRoleState("passenger");
+    }
 
     authClient.auth.getSession().then(async ({ data: { session } }) => {
+      if (!active) return;
       if (session?.user) {
         const meta = session.user.user_metadata;
         const resolvedName =
@@ -160,12 +170,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // not by `id = auth.users.id` / `user_id` — those 400.
           let isAgent = false;
           try {
-            const { fetchAgentByAuth } = await import("@/lib/agencyAgentService");
-            const row = await fetchAgentByAuth({
-              email: (session.user.email || "") as string,
-              phone: (session.user as any)?.phone || (session.user.user_metadata as any)?.phone || null,
-            });
-            isAgent = !!row;
+            const em = (session.user.email || "").trim().toLowerCase();
+            if (em) {
+              const { data } = await authClient.from("agency_agents").select("id").eq("email", em).maybeSingle();
+              isAgent = !!data;
+            }
           } catch {}
           if (!isAgent) {
             const em = (session.user.email || "").trim().toLowerCase();
@@ -202,8 +211,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         localStorage.removeItem("urugendo_user_email");
         localStorage.removeItem("urugendo_user_phone");
       }
-      setAuthReady(true);
+      if (active) setAuthReady(true);
     }).catch((error) => {
+      if (!active) return;
       console.error("[auth] failed to restore saved session:", error);
       setAuthReady(true);
     });
@@ -241,6 +251,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
 
     return () => {
+      active = false;
       authListener.subscription.unsubscribe();
     };
   }, [pathname]);
