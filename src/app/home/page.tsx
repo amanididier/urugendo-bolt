@@ -75,26 +75,58 @@ export default function HomePage() {
   };
 
   const useMyLocation = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setCurrentLocation(null);
+      return;
+    }
+
     setLocationLoading(true);
     navigator.geolocation.getCurrentPosition(
-      () => {
-        setCurrentLocation("Musanze Central");
-        setSearch({ from: "Musanze", to: search.to });
+      async ({ coords }) => {
+        try {
+          // Resolve the user's actual coordinates to the district for the From field.
+          const params = new URLSearchParams({
+            format: "jsonv2",
+            lat: String(coords.latitude),
+            lon: String(coords.longitude),
+            zoom: "10",
+            addressdetails: "1",
+          });
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
+            { headers: { "Accept-Language": "en" } },
+          );
+          if (!response.ok) throw new Error("Could not resolve your district");
+
+          const result = await response.json();
+          const address = result.address || {};
+          const district =
+            address.city_district ||
+            address.state_district ||
+            address.county ||
+            address.municipality;
+
+          if (typeof district !== "string" || !district.trim()) {
+            throw new Error("No district found for this location");
+          }
+
+          const districtName = district.replace(/\s+District$/i, "").trim();
+          setCurrentLocation(districtName);
+          setSearch({ from: districtName });
+        } catch (error) {
+          console.error("Unable to determine current district:", error);
+          setCurrentLocation(null);
+        } finally {
+          setLocationLoading(false);
+        }
+      },
+      (error) => {
+        console.warn("Location permission or lookup failed:", error.message);
         setLocationLoading(false);
       },
-      () => setLocationLoading(false),
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
     );
   };
-
-  useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        () => setCurrentLocation("Musanze Area"),
-        () => {},
-      );
-    }
-  }, []);
 
   // Load dynamic stats for home page
   useEffect(() => {
@@ -440,11 +472,6 @@ export default function HomePage() {
         </div>
       </motion.div>
 
-      <div className="text-center pb-4">
-        <p className="text-[11px] text-text-muted font-medium">
-          {t("madeWith", language)}
-        </p>
-      </div>
     </div>
   );
 }
