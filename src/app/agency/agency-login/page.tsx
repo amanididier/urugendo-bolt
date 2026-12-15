@@ -176,7 +176,7 @@ function LoginContent() {
           if (typeof window !== "undefined") {
             localStorage.setItem("urugendo_agent_status", "approved");
           }
-          router.push("/agency");
+          router.push("/agency/dashboard");
         }
       } catch (err) {
         console.warn("[login] approval poll check error:", err);
@@ -589,7 +589,7 @@ function LoginContent() {
 
       setUserRole("agent");
       setAgentStatus("approved");
-      router.push("/agency");
+      router.push("/agency/dashboard");
     }
   };
 
