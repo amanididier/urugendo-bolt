@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { ShieldCheck, Plus, Loader2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase-agency";
 import { useFounderData } from "../FounderContext";
 import { generateManagerPasswordHash } from "@/lib/managerAuth";
 
