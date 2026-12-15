@@ -147,8 +147,69 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // identifies them? Manager role is determined by presence in
         // agency_managers table (see managerAuth.ts).
         const userEmail = session.user.email || "";
-        const { data: managerRow } = await authClient
-          .from("agency_managers")
+        const [{ data: managerRow }, { data: profileRoleRow }] = await Promise.all([
+          authClient.from("agency_managers").select("id").eq("email", userEmail).maybeSingle(),
+          authClient.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
+        ]);
+        const profileRole = String(profileRoleRow?.role || "").toLowerCase();
+        const isManagerAccount = !!managerRow || profileRole === "manager";
+        if (isManagerAccount) {
+          if (!isAgencySurface) {
+            await authClient.auth.signOut();
+            setIsLoggedInState(false);
+            setUserNameState("");
+            setUserEmailState("");
+            setUserPhoneState("");
+            localStorage.removeItem("urugendo_is_logged_in");
+            localStorage.removeItem("urugendo_user_name");
+            localStorage.removeItem("urugendo_user_email");
+            localStorage.removeItem("urugendo_user_phone");
+            setUserRoleState("passenger");
+          } else setUserRoleState("manager");
+        } else {
+          // Resolve agents from the account role and agency assignment.
+          let isAgent = profileRole === "agent";
+          if (!isAgent) {
+            const em = (session.user.email || "").trim().toLowerCase();
+            if (em) {
+              try {
+                const { data } = await authClient.from("agency_agents").select("id").eq("email", em).maybeSingle();
+                isAgent = !!data;
+              } catch {}
+            }
+          }
+          if (isAgent && !isAgencySurface) {
+            await authClient.auth.signOut();
+            setIsLoggedInState(false);
+            setUserNameState("");
+            setUserEmailState("");
+            setUserPhoneState("");
+            localStorage.removeItem("urugendo_is_logged_in");
+            localStorage.removeItem("urugendo_user_name");
+            localStorage.removeItem("urugendo_user_email");
+            localStorage.removeItem("urugendo_user_phone");
+            setUserRoleState("passenger");
+          } else if (isAgent) setUserRoleState("agent");
+          else setUserRoleState("passenger");
+        }
+      } else {
+        // A localStorage display cache is never proof of authentication.
+        setIsLoggedInState(false);
+        setUserNameState("");
+        setUserEmailState("");
+        setUserPhoneState("");
+        setUserRoleState("passenger");
+        localStorage.removeItem("urugendo_is_logged_in");
+        localStorage.removeItem("urugendo_user_name");
+        localStorage.removeItem("urugendo_user_email");
+        localStorage.removeItem("urugendo_user_phone");
+      }
+      if (active) setAuthReady(true);
+    }).catch((error) => {
+      if (!active) return;
+      console.error("[auth] failed to restore saved session:", error);
+      setAuthReady(true);
+    });
           .select("id")
           .eq("email", userEmail)
           .maybeSingle();
