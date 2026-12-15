@@ -333,6 +333,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         language,
         setLanguage,
         userRole,
+        authReady,
         setUserRole,
         agentStatus,
         setAgentStatus,
