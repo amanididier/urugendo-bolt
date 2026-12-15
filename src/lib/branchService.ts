@@ -1,6 +1,5 @@
 import { supabase } from "@/lib/supabase";
 import { agencySupabase } from "@/lib/supabase-agency";
-const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
 import { getRwandaToday } from "@/lib/dateUtils";
 import {
   computePaperPassengers,
@@ -8,6 +7,8 @@ import {
   hasTripDeparted,
   isVerifiedDigitalBooking,
 } from "@/lib/manifestMath";
+
+const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
 
 export interface PeriodStats {
   passengers: number;
