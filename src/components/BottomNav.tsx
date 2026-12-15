@@ -48,6 +48,7 @@ export function BottomNav({ role }: BottomNavProps) {
   if (
     !pathname ||
     pathname === "/" ||
+    pathname === "/agency" ||
     pathname.startsWith("/splash") ||
     pathname.startsWith("/user-login") ||
     pathname.startsWith("/agency/agency-login") ||
