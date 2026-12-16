@@ -192,10 +192,10 @@ export default function SearchPage() {
 
   return (
     <div className="bg-surface-secondary pb-[100px] min-h-full">
-      <div className="bg-primary pt-[56px] px-5 pb-5 rounded-b-[28px] relative overflow-hidden">
+      <div className="bg-primary pt-[40px] px-5 pb-5 rounded-b-[28px] relative overflow-hidden">
         <div className="absolute -top-16 -right-12 w-44 h-44 rounded-full bg-white/8" />
         <div className="relative">
-          <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20 overflow-hidden flex-shrink-0">
                 <Image
@@ -208,7 +208,7 @@ export default function SearchPage() {
             <button
               onClick={() => router.push("/home")}
               aria-label="Back to home"
-              className="w-10 h-10 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform flex-shrink-0"
+              className="w-10 h-10 mr-2 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform flex-shrink-0"
             >
               <ChevronLeft size={21} />
             </button>
