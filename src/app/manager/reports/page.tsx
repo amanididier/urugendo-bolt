@@ -21,7 +21,7 @@ export default function ManagerReportsPage() {
   const [period, setPeriod] = useState<Period>("day");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const manager = typeof window !== "undefined" ? getStoredManager() : null;
+  const [manager, setManager] = useState<ReturnType<typeof getStoredManager>>(null);
 
   const load = useCallback(async () => {
     const savedManager = getStoredManager();
@@ -40,7 +40,12 @@ export default function ManagerReportsPage() {
     } finally { setLoading(false); }
   }, [router]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const savedManager = getStoredManager();
+    if (!savedManager) { router.replace("/agency/agency-login"); return; }
+    setManager(savedManager);
+    void load();
+  }, [load, router]);
 
   const filtered = useMemo(() => bookings.filter((booking) => {
     if (!isVerifiedDigitalBooking(booking)) return false;
