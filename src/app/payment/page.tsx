@@ -330,7 +330,7 @@ export default function PaymentPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-2.5 pb-2 border-b border-border">
             <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-primary/10 flex-shrink-0">
-              <Image src="https://assets.kiloapps.io/user_465c60a0-3d95-4712-ac67-4db616199442/5acef383-25d7-4044-8ec7-b13e367e211c/e80493e1-eb86-4e45-bc74-de15449a3015.jpg" alt="Urugendo logo" width={34} height={34} unoptimized className="rounded-full object-cover" />
+              <Image src="/urugendo-transparent-brand-logo.svg" alt="Urugendo logo" width={34} height={34} unoptimized className="object-contain" />
             </div>
             <span className="text-[17px] font-extrabold tracking-tight text-slate-900">Urugendo<span className="text-primary">.</span></span>
           </div>
