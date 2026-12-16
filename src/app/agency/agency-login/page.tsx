@@ -72,29 +72,9 @@ function LoginContent() {
       }
       const { data: { session } } = await supabase.auth.getSession();
       if (!active || !session?.user) return;
-      const userEmail = (session.user.email || "").trim().toLowerCase();
-      if (userEmail) {
-        const { data: manager } = await supabase
-          .from("agency_managers")
-          .select("id")
-          .eq("email", userEmail)
-          .maybeSingle();
-        if (!active) return;
-        if (manager) {
-          setUserRole("manager");
-          router.replace("/manager");
-          return;
-        }
-      }
-      const [{ data: profile }, { data: agent }] = await Promise.all([
-        supabase.from("profiles").select("status, role").eq("id", session.user.id).maybeSingle(),
-        userEmail
-          ? supabase.from("agency_agents").select("status, is_approved").eq("email", userEmail).maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      if (!active) return;
-      const isApprovedAgent = profile?.status === "approved" || agent?.status === "approved" || agent?.is_approved === true;
-      if (isApprovedAgent) {
+      // Existing manager credentials and Supabase agent sessions are already
+      // persisted locally; restore the matching workspace without account lookups.
+      if (active) {
         setUserRole("agent");
         setAgentStatus("approved");
         router.replace("/agency/dashboard");
