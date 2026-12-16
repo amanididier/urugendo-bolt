@@ -863,7 +863,7 @@ export default function AgencyManagerApp() {
 <head>
 <meta charset="utf-8" />
 <title>Urugendo Agency Report — ${session?.agencyName || "Agency"} — ${label}</title>
-<link rel="icon" href="/favicon.png" type="image/png" />
+<link rel="icon" href="/urugendo-transparent-brand-logo.svg" type="image/png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -927,7 +927,7 @@ export default function AgencyManagerApp() {
     <div class="hero">
       <div class="hero-inner">
         <div class="brand">
-          <div class="brand-mark"><img src="/favicon.png" alt="Urugendo" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\"font-size:26px\\">🚌</span>')" /></div>
+          <div class="brand-mark"><img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<span style=\\"font-size:26px\\">🚌</span>')" /></div>
           <div>
             <div class="eyebrow">Urugendo · Revenue & Manifest Report</div>
             <div class="h1">${session?.agencyName || "Agency"} · ${label}</div>
