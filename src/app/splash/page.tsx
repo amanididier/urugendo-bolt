@@ -15,6 +15,7 @@ export default function SplashScreen() {
   // PWA Install Prompt state
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [installHelp, setInstallHelp] = useState("");
+  const [isOpeningBuy, setIsOpeningBuy] = useState(false);
 
   const continueAsPassenger = () => {
     if (typeof window !== "undefined")
@@ -59,7 +60,7 @@ export default function SplashScreen() {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0A1A12]">
+    <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#0A1A12] touch-pan-y">
       <motion.div
         initial={{ scale: 1.05 }}
         animate={{ scale: 1 }}
@@ -76,7 +77,7 @@ export default function SplashScreen() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12] via-[#0A1A12]/80 to-transparent" />
       </motion.div>
 
-      <div className="relative z-10 flex flex-col justify-between h-full p-6 pb-10 text-white">
+      <div className="relative z-10 flex flex-col justify-between h-full min-h-0 px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
         <div className="flex justify-between items-center pt-4">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-white/95 flex items-center justify-center shadow-md overflow-hidden">
@@ -111,7 +112,7 @@ export default function SplashScreen() {
           </div>
         </div>
 
-        <div className="space-y-6 mb-2">
+        <div className="space-y-4 sm:space-y-6 mb-1">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold backdrop-blur-md">
             <ShieldCheck size={14} />
             {language === "RW"
@@ -119,7 +120,7 @@ export default function SplashScreen() {
               : "#1 Bus Booking in Rwanda"}
           </div>
 
-          <h1 className="text-[34px] font-black leading-[1.1] tracking-tight">
+          <h1 className="text-[clamp(1.8rem,8vw,2.125rem)] font-black leading-[1.08] tracking-tight">
             {language === "RW"
               ? "Urugendo rwawe rwose, mu ntoki zawe."
               : "Your journey across Rwanda, simplified."}
@@ -133,15 +134,21 @@ export default function SplashScreen() {
 
           <div className="space-y-3 pt-2">
             <button
-              onClick={() => router.push('/buy')}
-              className="w-full h-13 bg-primary text-white font-extrabold text-[15px] rounded-2xl shadow-lg shadow-primary/30 flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all cursor-pointer"
+              onClick={() => {
+                if (isOpeningBuy) return;
+                if (typeof navigator !== "undefined") navigator.vibrate?.(18);
+                setIsOpeningBuy(true);
+                router.push("/buy");
+              }}
+              disabled={isOpeningBuy}
+              className="w-full min-h-13 bg-primary text-white font-extrabold text-[15px] rounded-2xl shadow-lg shadow-primary/30 flex items-center justify-center gap-2.5 active:scale-[0.97] active:brightness-95 transition-[transform,filter,opacity] duration-150 disabled:opacity-80 cursor-pointer"
             >
-              <span>{language === "RW" ? "Gura itike" : "Buy ticket"}</span>
+              <span>{isOpeningBuy ? (language === "RW" ? "Birafunguka..." : "Opening...") : (language === "RW" ? "Gura itike" : "Buy ticket")}</span>
               <ArrowRight size={18} />
             </button>
             <button
               onClick={handleInstallApp}
-              className="w-full h-13 bg-white/10 border border-white/25 text-white font-extrabold text-[15px] rounded-2xl flex items-center justify-center gap-2.5 active:scale-[0.98] transition-all cursor-pointer"
+              className="w-full min-h-13 bg-white/10 border border-white/25 text-white font-extrabold text-[15px] rounded-2xl flex items-center justify-center gap-2.5 active:scale-[0.97] active:brightness-110 transition-[transform,filter] duration-150 cursor-pointer"
             >
               <span>{language === "RW" ? "Manura app" : "Download app"}</span>
               <ArrowRight size={18} />
