@@ -174,8 +174,8 @@ export default function AgencyDashboard() {
   useEffect(() => {
     let mounted = true;
     let ch: any = null;
-    supabase.auth.getUser().then(async ({ data }) => {
-      const uid = data?.user?.id;
+    supabase.auth.getSession().then(async ({ data }) => {
+      const uid = data?.session?.user?.id;
       if (!uid) {
         if (mounted) setUnreadCount(0);
         return;
@@ -296,10 +296,10 @@ export default function AgencyDashboard() {
         (b) => b.status === "pending" || b.status === "payment_submitted",
       );
       if (pending.length === 0) return;
-      const { data: authData } = await supabase.auth.getUser();
-      if (!authData.user) return;
+      const { data: authData } = await supabase.auth.getSession();
+      if (!authData.session?.user) return;
       await notifyUser({
-        userId: authData.user.id,
+        userId: authData.session.user.id,
         title: "Pending MoMo Reminder",
         message: `You have ${pending.length} unverified MoMo payment${pending.length === 1 ? "" : "s"} at ${agentBranch}. Tap to review.`,
         type: "reminder",
@@ -678,8 +678,8 @@ export default function AgencyDashboard() {
       prev.map((t) => (t.id === tripId ? { ...t, emptySeats: value } : t)),
     );
     if (agentBranchId) {
-      const refreshed = await fetchBranchRevenue(agentBranchId, "today");
-      setTodayRevenueData(refreshed);
+      const count = bookings.filter(isVerifiedDigitalBooking).length;
+      setTodayRevenueData({ passengers: count, revenue: 0, urugendoPassengers: count, urugendoRevenue: 0, paperPassengers: 0, paperRevenue: 0 });
     }
     setSavedFeedback(tripId);
     setTimeout(() => setSavedFeedback(null), 2500);
