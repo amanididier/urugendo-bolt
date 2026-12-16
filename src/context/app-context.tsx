@@ -87,27 +87,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     "Rubavu",
   ]);
 
+  // Load shared preferences and branch data once, not on every route change.
   useEffect(() => {
+    let active = true;
     fetchDatabaseBranches().then((branches) => {
-      if (branches && branches.length > 0) {
-        setBranchNames(branches);
-      }
+      if (active && branches && branches.length > 0) setBranchNames(branches);
     });
-
     const savedLang = localStorage.getItem("urugendo_language");
     if (savedLang === "EN" || savedLang === "FR" || savedLang === "KIN") {
       setLanguageState(savedLang as Language);
     }
+    const savedStatus = localStorage.getItem("urugendo_agent_status");
+    if (savedStatus === "approved" || savedStatus === "pending") {
+      setAgentStatusState(savedStatus as AgentStatus);
+    }
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     // Batch 1: role is derived from the auth session, NOT from localStorage.
     // Reading "urugendo_role" here is intentionally removed so that a stale
     // role from a previous logout cannot grant the wrong permissions to the
     // next signed-in user. The session-driven effect below sets userRole
     // after we identify the user against profiles/agency_agents.
-    const savedStatus = localStorage.getItem("urugendo_agent_status");
-    if (savedStatus === "approved" || savedStatus === "pending") {
-      setAgentStatusState(savedStatus as AgentStatus);
-    }
-
     const isAgencySurface = pathname.startsWith("/agency") || pathname.startsWith("/manager");
     const authClient = isAgencySurface ? agencySupabase : supabase;
     let active = true;
