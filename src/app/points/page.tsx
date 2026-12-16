@@ -29,7 +29,7 @@ export default function PointsPage() {
   return (
     <div className="bg-surface-secondary pb-[88px]">
       {/* Header */}
-      <div className="bg-gradient-to-b from-amber-500 to-amber-600 pt-[60px] px-5 pb-8 rounded-b-[28px]">
+      <div className="bg-gradient-to-b from-amber-500 to-amber-600 pt-[40px] px-5 pb-8 rounded-b-[28px]">
         <div className="text-center">
           <p className="text-[12px] text-white/70 mb-1">Your Points Balance</p>
           <motion.div
