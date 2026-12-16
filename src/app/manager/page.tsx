@@ -1204,11 +1204,11 @@ export default function AgencyManagerApp() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={handleGenerateReport}
+                  onClick={() => router.push("/manager/reports")}
                   className="flex items-center justify-center gap-2 py-3 rounded-2xl border border-border bg-white font-bold text-xs text-text-primary active:scale-[0.98] transition-transform cursor-pointer"
                 >
-                  <Download size={15} />
-                  Download Report
+                  <FileSpreadsheet size={15} />
+                  View Booking Reports
                 </button>
                 <button
                   type="button"
@@ -1303,23 +1303,9 @@ export default function AgencyManagerApp() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl text-xs">
-                      <div>
-                        <span className="text-[10px] text-text-muted block font-bold uppercase">
-                          Branch Revenue
-                        </span>
-                        <span className="font-black text-primary text-sm">
-                          {statsLoading ? "—" : formatRwf(stats.revenue)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-text-muted block font-bold uppercase">
-                          Passengers
-                        </span>
-                        <span className="font-bold text-text-primary text-sm">
-                          {statsLoading ? "—" : stats.passengers}
-                        </span>
-                      </div>
+                    <div className="rounded-2xl bg-slate-50 p-3 text-xs">
+                      <span className="text-[10px] text-text-muted block font-bold uppercase">Urugendo Bookings</span>
+                      <span className="font-black text-primary text-sm">{statsLoading ? "—" : stats.passengers}</span>
                     </div>
 
                     <div className="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-3 flex items-center justify-between">
