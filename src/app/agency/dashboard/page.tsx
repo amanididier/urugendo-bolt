@@ -873,6 +873,10 @@ export default function AgencyDashboard() {
       };
     });
   const activeBookings = bookings.filter((b) => b.status !== "cancelled");
+  const todayOnlineBookingCount = bookings.filter((booking) => {
+    const createdDate = (booking.createdAt || booking.bookingDate || "").slice(0, 10);
+    return createdDate === getRwandaToday() && !["cancelled", "rejected"].includes(String(booking.status || "").toLowerCase());
+  }).length;
   // Phase 1: dashboard metrics count verified Urugendo bookings only.
   // todayRevenueData is loaded in loadDashboardData — falls back to 0 when
   // the query returns no rows (real zero, not a placeholder).
@@ -1296,7 +1300,7 @@ export default function AgencyDashboard() {
           <p className="text-[12px] font-semibold text-white/75 uppercase tracking-wider">Today</p>
           <div className="mt-1 flex items-end justify-between gap-3">
             <div>
-              <p className="text-[34px] leading-none font-extrabold tabular-nums">{bookings.filter((booking) => isVerifiedDigitalBooking(booking)).length.toLocaleString()}</p>
+              <p className="text-[34px] leading-none font-extrabold tabular-nums">{todayOnlineBookingCount.toLocaleString()}</p>
               <p className="mt-2 text-[12px] font-semibold text-white/90">Total online bookings</p>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center"><Ticket size={23} /></div>
