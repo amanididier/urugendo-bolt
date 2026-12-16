@@ -874,7 +874,7 @@ export default function AgencyDashboard() {
     });
   const activeBookings = bookings.filter((b) => b.status !== "cancelled");
   const todayOnlineBookingCount = bookings.filter((booking) => {
-    const createdDate = (booking.createdAt || booking.bookingDate || "").slice(0, 10);
+    const createdDate = (booking.createdAt || "").slice(0, 10);
     return createdDate === getRwandaToday() && !["cancelled", "rejected"].includes(String(booking.status || "").toLowerCase());
   }).length;
   // Phase 1: dashboard metrics count verified Urugendo bookings only.
