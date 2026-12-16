@@ -40,7 +40,7 @@ function mapGuestBooking(row: any): Booking {
     id: row.id, shortCode: row.shortCode || row.bookingCode,
     passengerName: row.passengerName, passengerPhone: row.passengerPhone,
     seat: row.seatLabel, totalAmount: row.totalAmount,
-    status: row.status, paymentStatus: row.paymentStatus,
+    status: row.status, payment_status: row.paymentStatus || row.payment_status,
     bookingDate: row.bookingDate, branchId: row.branchId,
     momoAccountName: row.momoAccountName, trip: row.trip,
   } as unknown as Booking;
