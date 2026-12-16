@@ -354,8 +354,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [cityPickerField, setCityPickerField] = useState<"from" | "to">("from");
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("urugendo_passenger_search");
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as Partial<SearchState>;
+      if (parsed && typeof parsed === "object") {
+        setSearchState((prev) => ({
+          ...prev,
+          ...parsed,
+          from: typeof parsed.from === "string" ? parsed.from : prev.from,
+          to: typeof parsed.to === "string" ? parsed.to : prev.to,
+          date: typeof parsed.date === "string" && parsed.date ? parsed.date : prev.date,
+          passengers: Number.isFinite(parsed.passengers) && Number(parsed.passengers) > 0 ? Number(parsed.passengers) : prev.passengers,
+        }));
+      }
+    } catch (error) {
+      console.warn("[search] unable to restore saved passenger search:", error);
+    }
+  }, []);
+
   const setSearch = useCallback((partial: Partial<SearchState>) => {
-    setSearchState((prev) => ({ ...prev, ...partial }));
+    setSearchState((prev) => {
+      const next = { ...prev, ...partial };
+      try {
+        localStorage.setItem("urugendo_passenger_search", JSON.stringify(next));
+      } catch (error) {
+        console.warn("[search] unable to save passenger search:", error);
+      }
+      return next;
+    });
   }, []);
 
   const addBooking = useCallback((booking: Omit<Booking, "id">): string => {
