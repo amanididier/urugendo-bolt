@@ -34,7 +34,6 @@ import {
   fetchTripsByDate,
   fetchBookingsByBranch,
   fetchBookingById,
-  updateBookingStatus,
   updateTripStatus,
   updateTripEmptySeats,
 } from "@/lib/api";
@@ -134,9 +133,6 @@ export default function AgencyDashboard() {
   const [bookings, setBookings] = useState<ExtendedBooking[]>([]);
   const [manifestBookings, setManifestBookings] = useState<ExtendedBooking[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"today" | "verify" | "manifest">(
-    "today",
-  );
   const [manifestSubTab, setManifestSubTab] = useState<"incoming" | "outgoing">(
     "incoming",
   );
@@ -840,15 +836,10 @@ export default function AgencyDashboard() {
     URL.revokeObjectURL(url);
   };
 
+  // Only payment submissions are shown in the approval queue. Unpaid drafts
+  // are not ready for an agent to approve.
   const pendingMoMoPayments: PendingMoMoPayment[] = bookings
-    .filter((b) => {
-      const isPendingStatus =
-        b.status === "pending" ||
-        b.status === "payment_submitted" ||
-        (b as any).payment_status === "submitted";
-      const isNotYetVerified = (b as any).payment_status !== "verified";
-      return isPendingStatus && isNotYetVerified;
-    })
+    .filter((booking) => booking.payment_status === "submitted" && booking.status !== "cancelled" && booking.status !== "rejected")
     .map((b) => {
       const tripObj = b.trip && typeof b.trip === "object" ? b.trip : null;
       const createdDate = b.createdAt ? new Date(b.createdAt) : new Date();
@@ -1107,38 +1098,6 @@ export default function AgencyDashboard() {
     setVerifying(false);
   };
 
-  const handleMarkAsBoardedUsed = async (bookingId: string) => {
-    setVerifying(true);
-    const success = await updateBookingStatus(bookingId, "boarded" as any);
-    if (success) {
-      setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: "boarded" } : b)),
-      );
-      if (verifyResult?.booking?.id === bookingId) {
-        setVerifyResult((prev) =>
-          prev
-            ? {
-                ...prev,
-                booking: prev.booking
-                  ? { ...prev.booking, status: "boarded" }
-                  : undefined,
-              }
-            : null,
-        );
-      }
-      const boardedBooking = bookings.find((b) => b.id === bookingId);
-      if (boardedBooking?.userId) {
-        await notifyUser({
-          userId: boardedBooking.userId,
-          title: "✅ Ticket Verified — Boarded",
-          message: `Your ticket ${boardedBooking.shortCode || bookingId.slice(0, 6)} has been verified and marked as boarded. Have a safe trip!`,
-          type: "verification",
-          actionUrl: `/ticket/${bookingId}`,
-        });
-      }
-    }
-    setVerifying(false);
-  };
 
   const handleMarkDelayed = async (tripId: string) => {
     const success = await updateTripStatus(tripId, "delayed" as any);
@@ -1292,7 +1251,7 @@ export default function AgencyDashboard() {
                   <div className="min-w-0">
                     <p className="text-[13px] font-bold text-slate-900 truncate">{verifyResult.booking.passengerName || "Passenger"}</p>
                     <p className="text-[11px] text-slate-600">{verifyResult.booking.shortCode} · {verifyResult.booking.seatNumber || verifyResult.booking.seat || "Seat pending"}</p>
-                    <p className="text-[10px] font-bold text-emerald-700 uppercase mt-1">{verifyResult.booking.status === "boarded" ? "Ticket used" : "Valid booking"}</p>
+                    <p className="text-[10px] font-bold text-emerald-700 uppercase mt-1">{verifyResult.booking.status === "boarded" || verifyResult.booking.status === "used" ? "Ticket used" : verifyResult.booking.payment_status === "verified" && verifyResult.booking.status === "confirmed" ? "Valid · ready for check-in" : "Payment awaiting approval"}</p>
                   </div>
                   <CheckCircle2 size={22} className={verifyResult.booking.status === "boarded" ? "text-slate-800" : "text-emerald-600"} />
                 </div>
@@ -1375,7 +1334,7 @@ export default function AgencyDashboard() {
             <button onClick={() => setScannerOpen(false)} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center" aria-label="Close scanner"><X size={21} /></button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-5 pb-10">
-            <div className="relative w-full max-w-xl aspect-[1.85/1] rounded-[28px] overflow-hidden border-2 border-emerald-400 bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)]">
+            <div className="relative w-full max-w-2xl aspect-[2.15/1] min-h-[220px] max-h-[360px] rounded-[28px] overflow-hidden border-2 border-emerald-400 bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)]">
               <video ref={scannerVideoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
               <div className="absolute inset-5 border-2 border-white/80 rounded-2xl pointer-events-none" />
               <div className="absolute left-5 right-5 top-1/2 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399] pointer-events-none" />
