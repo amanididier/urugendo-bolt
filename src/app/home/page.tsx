@@ -13,10 +13,8 @@ import {
   Zap,
   Navigation,
   Search,
-  Building2,
 } from "lucide-react";
 import { useApp } from "@/context/app-context";
-import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/data";
 import { fetchTrips, fetchPopularRoutes } from "@/lib/api";
 import type { Trip } from "@/lib/types";
@@ -40,8 +38,6 @@ export default function HomePage() {
   const [currentLocation, setCurrentLocation] = useState<string | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
-  const [cityCount, setCityCount] = useState<number>(0);
-  const [agencyCount, setAgencyCount] = useState<number>(0);
   const [homePopularRoutes, setHomePopularRoutes] = useState<Route[]>([]);
 
   const openCityPicker = (field: "from" | "to") => {
@@ -128,26 +124,14 @@ export default function HomePage() {
     );
   };
 
-  // Reuse branch data already loaded once by AppProvider.
-  useEffect(() => {
-    const count = new Set(branchNames.map((branch) => branch.split(",")[0].trim())).size;
-    if (count > 0) setCityCount(count);
-  }, [branchNames]);
-
-  // Load independent homepage data concurrently rather than serially.
+  // Load homepage route suggestions without blocking the search experience.
   useEffect(() => {
     let active = true;
-    Promise.all([
-      supabase.from("operators").select("id"),
-      fetchPopularRoutes(),
-    ]).then(([operatorsResult, routes]) => {
-      if (!active) return;
-      setAgencyCount(operatorsResult.data?.length || 3);
-      setHomePopularRoutes(routes.slice(0, 3));
+    fetchPopularRoutes().then((routes) => {
+      if (active) setHomePopularRoutes(routes.slice(0, 3));
     }).catch((error) => {
       if (!active) return;
-      console.error("Failed to load home stats:", error);
-      setAgencyCount(3);
+      console.error("Failed to load popular routes:", error);
       setHomePopularRoutes([]);
     });
     return () => { active = false; };
@@ -343,45 +327,6 @@ export default function HomePage() {
           <Search size={16} />
           {t("searchBuses", language)}
         </button>
-      </motion.div>
-
-      {/* Quick Info Strip */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="flex gap-2 px-4 mb-6"
-      >
-        {[
-          {
-            icon: <MapPin size={14} />,
-            label: `${cityCount} ${t("cities", language)}`,
-            bg: "bg-primary-light",
-            color: "text-primary",
-          },
-          {
-            icon: <Building2 size={14} />,
-            label: `${agencyCount} ${t("agencies", language)}`,
-            bg: "bg-amber-50",
-            color: "text-accent",
-          },
-          {
-            icon: <Clock size={14} />,
-            label: "24/7",
-            bg: "bg-blue-50",
-            color: "text-blue-600",
-          },
-        ].map((item, i) => (
-          <div
-            key={i}
-            className={`flex-1 flex items-center justify-center gap-1.5 ${item.bg} rounded-xl py-2.5`}
-          >
-            <span className={item.color}>{item.icon}</span>
-            <span className={`text-[12px] font-bold ${item.color}`}>
-              {item.label}
-            </span>
-          </div>
-        ))}
       </motion.div>
 
       {/* Popular Routes */}
