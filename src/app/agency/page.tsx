@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, ArrowRight } from "lucide-react";
+import { supabase } from "@/lib/supabase-agency";
+import { getStoredManager } from "@/lib/managerAuth";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -14,8 +16,10 @@ export default function AgencyPortalEntry() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [installHelp, setInstallHelp] = useState("");
+  const [checkingAccess, setCheckingAccess] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const standalone = window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
     setIsInstalled(standalone);
@@ -24,8 +28,42 @@ export default function AgencyPortalEntry() {
       setInstallEvent(event as InstallPromptEvent);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-  }, []);
+
+    const restoreAgencyAccess = async () => {
+      try {
+        // Managers use the signed manager session established by the manager portal.
+        const manager = getStoredManager();
+        if (manager) {
+          router.replace("/manager");
+          return;
+        }
+
+        // Agents use Supabase's persistent auth session; local display flags are not proof of login.
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.user) return;
+        const email = (session.user.email || "").trim().toLowerCase();
+        const [{ data: profile }, { data: agent }] = await Promise.all([
+          supabase.from("profiles").select("status, role").eq("id", session.user.id).maybeSingle(),
+          email
+            ? supabase.from("agency_agents").select("status, is_approved").eq("email", email).maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        if (!active) return;
+        const approved = profile?.status === "approved" || agent?.status === "approved" || agent?.is_approved === true;
+        if (approved) router.replace("/agency/dashboard");
+      } catch (error) {
+        console.warn("[agency] session restore check failed:", error);
+      } finally {
+        if (active) setCheckingAccess(false);
+      }
+    };
+
+    restoreAgencyAccess();
+    return () => {
+      active = false;
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    };
+  }, [router]);
 
   const install = async () => {
     if (installEvent) {
@@ -40,6 +78,10 @@ export default function AgencyPortalEntry() {
       ? "In Safari, tap Share, then Add to Home Screen."
       : "Use your browser menu and choose Install app or Add to Home screen.");
   };
+
+  if (checkingAccess) {
+    return <main className="min-h-[100dvh] bg-[#F7FAF8] flex items-center justify-center text-sm text-slate-500">Opening your agency workspace…</main>;
+  }
 
   return (
     <main className="min-h-[100dvh] w-full bg-[#F7FAF8] text-slate-900">
