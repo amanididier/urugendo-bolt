@@ -108,103 +108,64 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Batch 1: role is derived from the auth session, NOT from localStorage.
-    // Reading "urugendo_role" here is intentionally removed so that a stale
-    // role from a previous logout cannot grant the wrong permissions to the
-    // next signed-in user. The session-driven effect below sets userRole
-    // after we identify the user against profiles/agency_agents.
     const authClient = isAgencySurface ? agencySupabase : supabase;
     let active = true;
     setAuthReady(false);
-    setIsLoggedInState(false);
-    setUserNameState("");
-    setUserEmailState("");
-    setUserPhoneState("");
-    setUserAvatarUrl("");
-    if (!isAgencySurface) {
-      setUserNameState("");
-      setUserEmailState("");
-      setUserPhoneState("");
-      setUserRoleState("passenger");
-    }
 
-    authClient.auth.getSession().then(async ({ data: { session } }) => {
-      if (!active) return;
-      if (session?.user) {
-        const meta = session.user.user_metadata;
-        const resolvedName =
-          meta?.full_name ||
-          meta?.name ||
-          session.user.email?.split("@")[0] ||
-          "Traveler";
-        const resolvedEmail = session.user.email || "";
-        const resolvedPhone = meta?.phone || "";
-        const resolvedAvatar = meta?.avatar_url || meta?.picture || meta?.photo_url || "";
-
-        const userEmail = session.user.email || "";
-        const [{ data: managerRow }, { data: profileRoleRow }] = await Promise.all([
-          authClient.from("agency_managers").select("id").eq("email", userEmail).maybeSingle(),
-          authClient.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
-        ]);
-        if (!active) return;
-        const profileRole = String(profileRoleRow?.role || session.user.user_metadata?.account_type || session.user.user_metadata?.role || "").toLowerCase();
-        const isManager = !!managerRow || profileRole === "manager";
-        let isAgent = profileRole === "agent";
-        if (!isManager && !isAgent) {
-          const email = userEmail.trim().toLowerCase();
-          if (email) {
-            try {
-              const { data: agentRow } = await authClient.from("agency_agents").select("id").eq("email", email).maybeSingle();
-              isAgent = !!agentRow;
-            } catch {}
-          }
-        }
-        if (!active) return;
-        const isAgencyAccount = isManager || isAgent;
-        if (!isAgencySurface && isAgencyAccount) {
-          await authClient.auth.signOut();
-          setIsLoggedInState(false);
-          setUserNameState("");
-          setUserEmailState("");
-          setUserPhoneState("");
-          setUserAvatarUrl("");
-          setUserRoleState("passenger");
-          localStorage.removeItem("urugendo_is_logged_in");
-          localStorage.removeItem("urugendo_user_name");
-          localStorage.removeItem("urugendo_user_email");
-          localStorage.removeItem("urugendo_user_phone");
-        } else {
-          setIsLoggedInState(true);
-          setUserNameState(resolvedName);
-          setUserEmailState(resolvedEmail);
-          if (resolvedPhone) setUserPhoneState(resolvedPhone);
-          setUserAvatarUrl(resolvedAvatar);
-          if (isAgencySurface) {
-            localStorage.setItem("urugendo_agency_is_logged_in", "true");
-            localStorage.setItem("urugendo_agency_user_name", resolvedName);
-            localStorage.setItem("urugendo_agency_user_email", resolvedEmail);
-            if (resolvedPhone) localStorage.setItem("urugendo_agency_user_phone", resolvedPhone);
-          } else {
-            localStorage.setItem("urugendo_is_logged_in", "true");
-            localStorage.setItem("urugendo_user_name", resolvedName);
-            localStorage.setItem("urugendo_user_email", resolvedEmail);
-            if (resolvedPhone) localStorage.setItem("urugendo_user_phone", resolvedPhone);
-          }
-          setUserRoleState(isManager ? "manager" : isAgent ? "agent" : "passenger");
-        }
-      } else if (pathname.startsWith("/manager") && localStorage.getItem("urugendo_manager_id") && localStorage.getItem("urugendo_manager_email")) {
-        // Managers use the signed Edge Function session token rather than Supabase Auth.
-        const managerName = localStorage.getItem("urugendo_manager_name") || "Manager";
-        const managerEmail = localStorage.getItem("urugendo_manager_email") || "";
+    const restoreSavedSession = async () => {
+      // Manager login is stored locally by the manager-auth flow.
+      const storedManagerId = localStorage.getItem("urugendo_manager_id");
+      const storedManagerEmail = localStorage.getItem("urugendo_manager_email");
+      if (isAgencySurface && pathname.startsWith("/manager") && storedManagerId && storedManagerEmail) {
         setIsLoggedInState(true);
-        setUserNameState(managerName);
-        setUserEmailState(managerEmail);
+        setUserNameState(localStorage.getItem("urugendo_manager_name") || "Manager");
+        setUserEmailState(storedManagerEmail);
         setUserRoleState("manager");
-        localStorage.setItem("urugendo_agency_is_logged_in", "true");
-        localStorage.setItem("urugendo_agency_user_name", managerName);
-        localStorage.setItem("urugendo_agency_user_email", managerEmail);
+        setAuthReady(true);
+        return;
+      }
+
+      const { data: { session } } = await authClient.auth.getSession();
+      if (!active) return;
+
+      if (session?.user) {
+        const meta = session.user.user_metadata || {};
+        const resolvedName = meta.full_name || meta.name || session.user.email?.split("@")[0] || "Traveler";
+        const resolvedEmail = session.user.email || "";
+        const resolvedPhone = meta.phone || "";
+        const resolvedAvatar = meta.avatar_url || meta.picture || meta.photo_url || "";
+
+        const savedRole = localStorage.getItem("urugendo_role");
+        const metadataRole = String(meta.account_type || meta.role || "").toLowerCase();
+        const role: UserRole = isAgencySurface
+          ? (savedRole === "manager" || metadataRole === "manager" ? "manager" : "agent")
+          : "passenger";
+
+        setIsLoggedInState(true);
+        setUserNameState(resolvedName);
+        setUserEmailState(resolvedEmail);
+        if (resolvedPhone) setUserPhoneState(resolvedPhone);
+        setUserAvatarUrl(resolvedAvatar);
+        setUserRoleState(role);
+
+        if (isAgencySurface) {
+          localStorage.setItem("urugendo_role", role);
+          localStorage.setItem("urugendo_agency_is_logged_in", "true");
+          localStorage.setItem("urugendo_agency_user_name", resolvedName);
+          localStorage.setItem("urugendo_agency_user_email", resolvedEmail);
+          if (resolvedPhone) localStorage.setItem("urugendo_agency_user_phone", resolvedPhone);
+        } else {
+          localStorage.setItem("urugendo_is_logged_in", "true");
+          localStorage.setItem("urugendo_user_name", resolvedName);
+          localStorage.setItem("urugendo_user_email", resolvedEmail);
+          if (resolvedPhone) localStorage.setItem("urugendo_user_phone", resolvedPhone);
+        }
+      } else if (isAgencySurface && storedManagerId && storedManagerEmail) {
+        setIsLoggedInState(true);
+        setUserNameState(localStorage.getItem("urugendo_manager_name") || "Manager");
+        setUserEmailState(storedManagerEmail);
+        setUserRoleState("manager");
       } else {
-        // A localStorage display cache is never proof of passenger/agent authentication.
         setIsLoggedInState(false);
         setUserNameState("");
         setUserEmailState("");
@@ -216,6 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           localStorage.removeItem("urugendo_agency_user_name");
           localStorage.removeItem("urugendo_agency_user_email");
           localStorage.removeItem("urugendo_agency_user_phone");
+          localStorage.removeItem("urugendo_role");
         } else {
           localStorage.removeItem("urugendo_is_logged_in");
           localStorage.removeItem("urugendo_user_name");
@@ -224,44 +186,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
       if (active) setAuthReady(true);
-    }).catch((error) => {
+    };
+
+    restoreSavedSession().catch((error) => {
       if (!active) return;
       console.error("[auth] failed to restore saved session:", error);
       setAuthReady(true);
     });
 
-    const { data: authListener } = authClient.auth.onAuthStateChange(
-      async (_event, _session) => {
-        if (!active) return;
-        if (_event === "SIGNED_OUT") {
-          setIsLoggedInState(false);
-          setUserRoleState("passenger");
-          setUserNameState("");
-          setUserEmailState("");
-          setUserPhoneState("");
-          setUserAvatarUrl("");
-          if (isAgencySurface) {
-            localStorage.removeItem("urugendo_agency_is_logged_in");
-            localStorage.removeItem("urugendo_agency_user_name");
-            localStorage.removeItem("urugendo_agency_user_email");
-            localStorage.removeItem("urugendo_agency_user_phone");
-          } else {
-            localStorage.removeItem("urugendo_is_logged_in");
-            localStorage.removeItem("urugendo_user_name");
-            localStorage.removeItem("urugendo_user_email");
-            localStorage.removeItem("urugendo_user_phone");
-          }
+    const { data: authListener } = authClient.auth.onAuthStateChange((_event, _session) => {
+      if (!active) return;
+      if (_event === "SIGNED_OUT") {
+        setIsLoggedInState(false);
+        setUserRoleState("passenger");
+        setUserNameState("");
+        setUserEmailState("");
+        setUserPhoneState("");
+        setUserAvatarUrl("");
+        if (isAgencySurface) {
+          localStorage.removeItem("urugendo_agency_is_logged_in");
+          localStorage.removeItem("urugendo_agency_user_name");
+          localStorage.removeItem("urugendo_agency_user_email");
+          localStorage.removeItem("urugendo_agency_user_phone");
+          localStorage.removeItem("urugendo_role");
+        } else {
+          localStorage.removeItem("urugendo_is_logged_in");
+          localStorage.removeItem("urugendo_user_name");
+          localStorage.removeItem("urugendo_user_email");
+          localStorage.removeItem("urugendo_user_phone");
         }
-        // Session identity is exposed only after getSession() has resolved the account type.
-        if (_event !== "INITIAL_SESSION") setAuthReady(true);
-      },
-    );
+      }
+      if (_event !== "INITIAL_SESSION") setAuthReady(true);
+    });
 
     return () => {
       active = false;
       authListener.subscription.unsubscribe();
     };
-  }, [isAgencySurface]);
+  }, [isAgencySurface, pathname]);
 
   useEffect(() => {
     const checkInterval = setInterval(() => {
@@ -311,11 +273,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setUserRole = useCallback((role: UserRole) => {
-    // Batch 1: role is now derived from the auth session. The setter is kept
-    // (callers still call it) but it no longer persists to localStorage —
-    // a stale role from a previous user must not survive a logout.
     setUserRoleState(role);
-  }, []);
+    if (pathname.startsWith("/agency") || pathname.startsWith("/manager")) {
+      localStorage.setItem("urugendo_role", role);
+    }
+  }, [pathname]);
 
   const setAgentStatus = useCallback((status: AgentStatus) => {
     setAgentStatusState(status);
