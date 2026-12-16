@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bus, Download, ArrowRight } from "lucide-react";
+import { Download, ArrowRight } from "lucide-react";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -45,8 +45,8 @@ export default function AgencyPortalEntry() {
     <main className="min-h-[100dvh] w-full bg-[#F7FAF8] text-slate-900">
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-5 pb-6 pt-[max(14px,env(safe-area-inset-top))]">
         <header className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#00B85C] text-white">
-            <Bus size={17} strokeWidth={2.2} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 p-1 shadow-sm">
+            <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="h-full w-full object-contain" />
           </div>
           <div className="flex items-center gap-2">
             <p className="text-[16px] font-bold tracking-tight">Urugendo</p>
