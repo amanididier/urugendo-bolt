@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
     const { data: updated, error: updateError } = await admin
       .from("bookings")
-      .update({ status: "boarded", verified_by_agent_id: agent.id })
+      .update({ status: "boarded" })
       .eq("id", booking.id)
       .eq("branch_id", agent.branch_id)
       .eq("status", "confirmed")
