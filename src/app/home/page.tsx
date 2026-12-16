@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { supabase } from "@/lib/supabase";
-import { formatPrice, fetchDatabaseBranches } from "@/lib/data";
+import { formatPrice } from "@/lib/data";
 import { fetchTrips, fetchPopularRoutes } from "@/lib/api";
 import type { Trip } from "@/lib/types";
 import { Route } from "@/lib/types";
@@ -128,36 +128,29 @@ export default function HomePage() {
     );
   };
 
-  // Load dynamic stats for home page
+  // Reuse branch data already loaded once by AppProvider.
   useEffect(() => {
-    async function loadHomeStats() {
-      try {
-        // Get branches count (cities covered)
-        const branches = await fetchDatabaseBranches();
-        const cityCount = new Set(branches.map(b => b.split(',')[0].trim())).size; // Simplified distinct cities
+    const count = new Set(branchNames.map((branch) => branch.split(",")[0].trim())).size;
+    if (count > 0) setCityCount(count);
+  }, [branchNames]);
 
-        // Get agencies count (operators)
-        const { data: operatorsData } = await supabase
-          .from("operators")
-          .select("id");
-        const agencyCount = operatorsData?.length || 0;
-
-        setCityCount(cityCount > 0 ? cityCount : 5); // fallback
-        setAgencyCount(agencyCount > 0 ? agencyCount : 3); // fallback
-
-        // Get popular routes for home page (top 3 by some criteria - for now just get some routes)
-        const popularRoutesData = await fetchPopularRoutes();
-        setHomePopularRoutes(popularRoutesData.slice(0, 3));
-      } catch (error) {
-        console.error("Failed to load home stats:", error);
-        // Set fallbacks
-        setCityCount(5);
-        setAgencyCount(3);
-        setHomePopularRoutes([]);
-      }
-    }
-
-    loadHomeStats();
+  // Load independent homepage data concurrently rather than serially.
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      supabase.from("operators").select("id"),
+      fetchPopularRoutes(),
+    ]).then(([operatorsResult, routes]) => {
+      if (!active) return;
+      setAgencyCount(operatorsResult.data?.length || 3);
+      setHomePopularRoutes(routes.slice(0, 3));
+    }).catch((error) => {
+      if (!active) return;
+      console.error("Failed to load home stats:", error);
+      setAgencyCount(3);
+      setHomePopularRoutes([]);
+    });
+    return () => { active = false; };
   }, []);
 
   return (
