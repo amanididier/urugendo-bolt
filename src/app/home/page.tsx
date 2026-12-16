@@ -125,11 +125,11 @@ export default function HomePage() {
           >
             <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20">
               <Image
-                src="https://assets.kiloapps.io/user_465c60a0-3d95-4712-ac67-4db616199442/5acef383-25d7-4044-8ec7-b13e367e211c/e80493e1-eb86-4e45-bc74-de15449a3015.jpg"
+                src="/urugendo-transparent-brand-logo.svg"
                 alt="Urugendo"
                 width={34}
                 height={34}
-                className="rounded-full"
+                className="object-contain"
               />
             </div>
             <h1 className="text-[22px] font-extrabold text-white tracking-tight">
