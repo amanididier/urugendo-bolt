@@ -383,13 +383,16 @@ export default function AgencyReportsPage() {
             >
               <ArrowLeft size={18} />
             </button>
-            <div>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-white p-1.5 flex items-center justify-center shrink-0"><img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-full h-full object-contain" /></div>
+              <div>
               <span className="text-[10px] font-mono tracking-widest text-white/80 uppercase font-bold block">
                 ANALYTICS & MANIFEST ENGINE
               </span>
               <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
                 Agency Reports
               </h1>
+              </div>
             </div>
           </div>
 
