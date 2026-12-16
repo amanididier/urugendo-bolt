@@ -85,12 +85,12 @@ export default function SplashScreen() {
       <div className="relative z-10 flex flex-col justify-between h-full min-h-0 px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-white/95 flex items-center justify-center shadow-md overflow-hidden">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
               <Image
-                src="/urugendo-transparent-brand-logo.svg"
+                src="/urugendo-passenger-app-icon.svg"
                 alt="Urugendo"
-                width={28}
-                height={28}
+                width={34}
+                height={34}
                 priority
                 className="object-contain"
               />
