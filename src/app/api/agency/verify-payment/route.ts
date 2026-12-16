@@ -38,21 +38,24 @@ export async function POST(request: Request) {
     });
     const { data: agent, error: agentError } = await admin
       .from("agency_agents")
-      .select("id, status")
+      .select("id, status, is_approved, branch_id")
       .eq("email", user.email)
       .maybeSingle();
 
-    if (agentError || !agent || agent.status !== "approved") {
+    if (agentError || !agent || !(agent.status === "approved" || agent.is_approved === true) || !agent.branch_id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const { data: booking, error: bookingError } = await admin
       .from("bookings")
-      .select("id, payment_status, user_id")
+      .select("id, payment_status, user_id, branch_id")
       .eq("id", bookingId)
       .maybeSingle();
     if (bookingError || !booking) {
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+    }
+    if (booking.branch_id !== agent.branch_id) {
+      return NextResponse.json({ error: "This booking belongs to another branch." }, { status: 403 });
     }
     if (booking.payment_status !== "submitted") {
       return NextResponse.json(
@@ -65,6 +68,7 @@ export async function POST(request: Request) {
       .from("bookings")
       .update({ payment_status: "verified", status: "confirmed" })
       .eq("id", bookingId)
+      .eq("branch_id", agent.branch_id)
       .eq("payment_status", "submitted");
     if (updateError) {
       return NextResponse.json({ error: "Payment verification failed" }, { status: 500 });
