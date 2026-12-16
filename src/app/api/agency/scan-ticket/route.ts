@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       .ilike("email", user.email)
       .maybeSingle();
 
-    if (agentError || !agent || agent.status !== "approved" || agent.is_approved !== true || !agent.branch_id) {
+    if (agentError || !agent || !(agent.status === "approved" || agent.is_approved === true) || !agent.branch_id) {
       return NextResponse.json({ error: "Only an approved branch agent can scan tickets." }, { status: 403 });
     }
 
