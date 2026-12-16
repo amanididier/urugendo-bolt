@@ -254,7 +254,7 @@ export default function TicketsPage() {
   return (
     <div className="bg-slate-50/50 min-h-screen pb-[120px] font-sans">
       {/* Header */}
-      <div className="bg-primary pt-[56px] px-5 pb-8 rounded-b-[32px] shadow-sm">
+      <div className="bg-primary pt-[40px] px-5 pb-8 rounded-b-[32px] shadow-sm">
         <h1 className="text-[28px] font-black text-white tracking-tight">
           {t("myTickets", language)}
         </h1>
