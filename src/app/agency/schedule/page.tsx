@@ -53,7 +53,7 @@ const INITIAL_ROUTE_DEFAULTS: Record<
   string,
   { durationMinutes: number; price: number }
 > = {
-  [getRouteKey("Kigali", "Musanze")]: { durationMinutes: 150, price: 3500 },
+  [getRouteKey("Kigali", "Musanze")]: { durationMinutes: 150, price: 3821 },
   [getRouteKey("Kigali", "Rubavu")]: { durationMinutes: 210, price: 4500 },
   [getRouteKey("Kigali", "Gicumbi")]: { durationMinutes: 90, price: 2000 },
   [getRouteKey("Kigali", "Nyagatare")]: { durationMinutes: 180, price: 4000 },
@@ -119,7 +119,7 @@ function AgencyScheduleContent() {
     plate: "",
     busType: "coaster" as "coaster" | "coach",
     totalSeats: "29",
-    price: "3500",
+    price: "",
     branchMomoCode: "",
   });
 
@@ -371,7 +371,7 @@ function AgencyScheduleContent() {
         plate: "",
         busType: "coaster",
         totalSeats: "29",
-        price: "3500",
+        price: "",
       }));
       await loadTrips();
     } else {
