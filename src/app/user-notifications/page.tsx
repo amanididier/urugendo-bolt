@@ -101,7 +101,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="bg-white pb-[88px] min-h-screen font-sans">
-      <div className="pt-[60px] px-5 pb-4 border-b border-slate-100">
+      <div className="pt-[40px] px-5 pb-4 border-b border-slate-100">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-[24px] font-extrabold text-slate-900">{language === "RW" ? "Amatangazo" : "Notifications"}</h1>
