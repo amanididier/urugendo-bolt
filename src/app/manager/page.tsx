@@ -27,6 +27,7 @@ import {
   QrCode,
   PlusCircle,
   Trash2,
+  FileSpreadsheet,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-agency";
 import {
@@ -1030,6 +1031,7 @@ export default function AgencyManagerApp() {
   };
 
   const goTab = (tab: Tab) => {
+    if (tab === "reports") { router.push("/manager/reports"); return; }
     setActiveTab(tab);
     setShowPendingAgentsView(false);
   };
@@ -1097,11 +1099,10 @@ export default function AgencyManagerApp() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 relative z-10">
+              <div className="grid grid-cols-3 gap-2 relative z-10">
                 {[
                   { label: "Branches", value: branches.length },
-                  { label: "Revenue", value: formatCompact(totalRevenue) },
-                  { label: "Riders", value: formatCompact(totalPassengers) },
+                  { label: "Urugendo bookings", value: formatCompact(totalPassengers) },
                   { label: "Pending", value: pendingAgents.length },
                 ].map((pill) => (
                   <div
@@ -1142,25 +1143,6 @@ export default function AgencyManagerApp() {
                   <ChevronRight size={18} className="text-amber-700" />
                 </div>
               )}
-
-              <div className="flex bg-white p-1 rounded-2xl border border-border shadow-sm gap-1 mb-3">
-                {(["overall", "urugendo", "paper"] as RevenueCategory[]).map(
-                  (cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setRevenueCategory(cat)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
-                        revenueCategory === cat
-                          ? "bg-primary text-white shadow-md"
-                          : "text-text-muted hover:text-text-primary"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ),
-                )}
-              </div>
 
               <PeriodSelector
                 value={selectedPeriod}
