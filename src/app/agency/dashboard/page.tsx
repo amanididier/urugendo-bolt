@@ -580,8 +580,8 @@ export default function AgencyDashboard() {
         clearTimeout(ref.timer);
         ref.timer = null;
       }
-      supabase.auth.getUser().then(async ({ data }) => {
-        const uid = data?.user?.id;
+      supabase.auth.getSession().then(async ({ data }) => {
+        const uid = data?.session?.user?.id;
         if (!uid) return;
         const { supabase: sb } = await import("@/lib/supabase");
         await sb.from("notifications").insert({
@@ -867,7 +867,7 @@ export default function AgencyDashboard() {
       };
     });
   const activeBookings = bookings.filter((b) => b.status !== "cancelled");
-  // Batch 2: revenue comes from the bookings table via fetchBranchRevenue.
+  // Phase 1: dashboard metrics count verified Urugendo bookings only.
   // todayRevenueData is loaded in loadDashboardData — falls back to 0 when
   // the query returns no rows (real zero, not a placeholder).
   const stats = {
@@ -1080,10 +1080,10 @@ export default function AgencyDashboard() {
         type: "delay",
       });
       // Confirmation to the agent: "your delay alert went out to N passengers".
-      const { data: authData } = await supabase.auth.getUser();
-      if (authData.user) {
+      const { data: authData } = await supabase.auth.getSession();
+      if (authData.session?.user) {
         await notifyUser({
-          userId: authData.user.id,
+          userId: authData.session.user.id,
           title: "Delay Alert Sent",
           message: `Delay notification sent to ${sent} passenger${sent === 1 ? "" : "s"} booked on the ${destination} trip.`,
           type: "general",
