@@ -38,9 +38,15 @@
     height: 0;
   }
 
+  html, body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+  }
+
   body {
     font-family: var(--font-sans);
-    background: #0F0F0F;
+    background: #FFFFFF;
     color: #09090B;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
