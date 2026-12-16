@@ -11,7 +11,6 @@ import {
   MapPin,
   Clock,
   Zap,
-  Navigation,
   Search,
 } from "lucide-react";
 import { useApp } from "@/context/app-context";
@@ -35,8 +34,6 @@ export default function HomePage() {
   } = useApp();
 
   const { unreadCount } = useNotifications();
-  const [currentLocation, setCurrentLocation] = useState<string | null>(null);
-  const [locationLoading, setLocationLoading] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
   const [homePopularRoutes, setHomePopularRoutes] = useState<Route[]>([]);
 
@@ -68,60 +65,6 @@ export default function HomePage() {
     }
     setSearch({ from: route.from, to: route.to });
     router.push("/search");
-  };
-
-  const useMyLocation = () => {
-    if (!navigator.geolocation) {
-      setCurrentLocation(null);
-      return;
-    }
-
-    setLocationLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          // Resolve the user's actual coordinates to the district for the From field.
-          const params = new URLSearchParams({
-            format: "jsonv2",
-            lat: String(coords.latitude),
-            lon: String(coords.longitude),
-            zoom: "10",
-            addressdetails: "1",
-          });
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
-            { headers: { "Accept-Language": "en" } },
-          );
-          if (!response.ok) throw new Error("Could not resolve your district");
-
-          const result = await response.json();
-          const address = result.address || {};
-          const district =
-            address.city_district ||
-            address.state_district ||
-            address.county ||
-            address.municipality;
-
-          if (typeof district !== "string" || !district.trim()) {
-            throw new Error("No district found for this location");
-          }
-
-          const districtName = district.replace(/\s+District$/i, "").trim();
-          setCurrentLocation(districtName);
-          setSearch({ from: districtName });
-        } catch (error) {
-          console.error("Unable to determine current district:", error);
-          setCurrentLocation(null);
-        } finally {
-          setLocationLoading(false);
-        }
-      },
-      (error) => {
-        console.warn("Location permission or lookup failed:", error.message);
-        setLocationLoading(false);
-      },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 },
-    );
   };
 
   // Load homepage route suggestions without blocking the search experience.
@@ -261,22 +204,6 @@ export default function HomePage() {
             }`}
           >
             {search.to || t("toPlaceholder", language)}
-          </span>
-        </button>
-
-        <div className="border-t border-dashed border-border" />
-        <button
-          onClick={useMyLocation}
-          disabled={locationLoading}
-          className="w-full flex items-center justify-center gap-2 py-2.5 text-primary text-[13px] font-medium active:opacity-60 transition-opacity cursor-pointer"
-        >
-          <Navigation size={14} />
-          <span>
-            {locationLoading
-              ? "Getting location..."
-              : currentLocation
-                ? `Book from my location (${currentLocation})`
-                : "Use my current location"}
           </span>
         </button>
 
