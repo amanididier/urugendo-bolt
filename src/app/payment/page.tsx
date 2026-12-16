@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
@@ -324,9 +325,15 @@ export default function PaymentPage() {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="mx-5 bg-white rounded-[20px] border border-slate-200 p-4 mb-4 shadow-sm"
+        className="mx-4 -mt-5 bg-white rounded-[24px] p-4 mb-5 relative z-10 border border-border shadow-card-lg"
       >
         <div className="space-y-3">
+          <div className="flex items-center gap-2.5 pb-2 border-b border-border">
+            <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-primary/10 flex-shrink-0">
+              <Image src="https://assets.kiloapps.io/user_465c60a0-3d95-4712-ac67-4db616199442/5acef383-25d7-4044-8ec7-b13e367e211c/e80493e1-eb86-4e45-bc74-de15449a3015.jpg" alt="Urugendo logo" width={34} height={34} unoptimized className="rounded-full object-cover" />
+            </div>
+            <span className="text-[17px] font-extrabold tracking-tight text-slate-900">Urugendo<span className="text-primary">.</span></span>
+          </div>
           <div className="flex justify-between items-center">
             <span className="text-[14px] text-slate-500">
               {language === "RW" ? "Ugenzi Mukuru" : "Primary Passenger"}
@@ -363,14 +370,15 @@ export default function PaymentPage() {
               {selectedTrip.to || search.to || "Kigali"}
             </span>
           </div>
-          <div className="border-t border-slate-100" />
-          <div className="flex justify-between">
-            <span className="text-[14px] text-slate-500">
-              {t("dateTime", language)}
-            </span>
-            <span className="text-[14px] font-semibold text-slate-900">
-              {selectedTrip.date} · {selectedTrip.departureTime}
-            </span>
+          <div className="border-t border-border" />
+          <div className="flex justify-between items-center">
+            <span className="text-[14px] text-text-muted">{language === "RW" ? "Itariki y’urugendo" : "Travel date"}</span>
+            <span className="text-[14px] font-semibold text-text-primary">{selectedTrip.date}</span>
+          </div>
+          <div className="border-t border-border" />
+          <div className="flex justify-between items-center">
+            <span className="text-[14px] text-text-muted">{language === "RW" ? "Isaha yo guhaguruka" : "Departure time"}</span>
+            <span className="text-[14px] font-semibold text-text-primary">{selectedTrip.departureTime}</span>
           </div>
           <div className="border-t border-slate-100" />
           <div className="flex justify-between">
@@ -560,10 +568,6 @@ export default function PaymentPage() {
         )}
       </AnimatePresence>
 
-      <div className="text-center text-[12px] text-slate-500 mb-6 px-5">
-        🔒 {t("security", language)}
-      </div>
-
       {/* CTA Button */}
       <div className="mx-5 mt-2">
         <button
@@ -590,9 +594,7 @@ export default function PaymentPage() {
         >
           {state === "idle" && (
             <>
-              {language === "RW"
-                ? `Kwishyura ${formatPrice(total)}`
-                : `Pay ${formatPrice(total)}`}
+              {language === "RW" ? "Emeza ubwishyu" : "Confirm Payment"}
             </>
           )}
           {(state === "initiating" ||
