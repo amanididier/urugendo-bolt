@@ -51,7 +51,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 type TimePeriod = "today" | "monthly" | "yearly" | "custom";
-type Tab = "home" | "branches" | "schedule" | "profile";
+type Tab = "home" | "branches" | "schedule" | "profile" | "reports";
 
 // Agent record as stored in the DB
 interface PendingAgent {
@@ -524,7 +524,7 @@ export default function AgencyManagerApp() {
     0,
   );
 
-  const totalRevenue = branchStats.reduce((acc, b) => acc + b.stats.revenue, 0);
+  const totalRevenue = 0; // Revenue is intentionally hidden in the booking-only manager experience.
   const topBranch = [...branchStats].sort(
     (a, b) => b.stats.revenue - a.stats.revenue,
   )[0];
@@ -1109,7 +1109,7 @@ export default function AgencyManagerApp() {
                     className="bg-white/15 backdrop-blur-md rounded-2xl py-2 px-1 text-center border border-white/10"
                   >
                     <div className="text-sm font-black leading-none">
-                      {statsLoading && pill.label === "Revenue" ? "…" : pill.value}
+                      {statsLoading && pill.label === "Urugendo bookings" ? "…" : pill.value}
                     </div>
                     <div className="text-[9px] font-bold uppercase tracking-wide text-white/75 mt-1">
                       {pill.label}
@@ -1173,20 +1173,20 @@ export default function AgencyManagerApp() {
                 <div className="absolute -bottom-6 -right-6 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none" />
                 <div className="flex items-center justify-between relative z-10">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-white/80">
-                    {periodLabel(selectedPeriod, customDate)}&apos;s Revenue
+                    {periodLabel(selectedPeriod, customDate)}&apos;s Urugendo Bookings
                   </span>
                   <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
-                    <DollarSign size={16} />
+                    <FileSpreadsheet size={16} />
                   </div>
                 </div>
                 <h2 className="text-3xl font-black mt-2 relative z-10">
-                  {statsLoading ? "—" : formatRwf(totalRevenue)}
+                  {statsLoading ? "—" : totalPassengers.toLocaleString()}
                 </h2>
                 <p className="text-[11px] text-white/80 mt-1 flex items-center gap-1 relative z-10">
                   <TrendingUp size={13} />
                   {statsLoading
                     ? "Loading..."
-                    : `${totalPassengers.toLocaleString()} verified bookings`}
+                    : "Passengers who booked through Urugendo"}
                 </p>
               </div>
 
@@ -1202,7 +1202,7 @@ export default function AgencyManagerApp() {
                     {topBranch ? topBranch.branch.name.split(" ")[0] : "—"}
                   </p>
                   <p className="text-[10px] text-primary font-bold">
-                    {topBranch ? formatCompact(topBranch.stats.revenue) : "0"} RWF
+                    {topBranch ? formatCompact(topBranch.stats.passengers) : "0"} Urugendo bookings
                   </p>
                 </div>
                 <div className="bg-white rounded-2xl p-4 border border-border shadow-sm">
@@ -1947,6 +1947,7 @@ export default function AgencyManagerApp() {
             { key: "branches" as Tab, label: "Branches", icon: Building2 },
             { key: "schedule" as Tab, label: "Schedule", icon: Calendar },
             { key: "profile" as Tab, label: "Profile", icon: User },
+            { key: "reports" as Tab, label: "Reports", icon: FileSpreadsheet },
           ]
         ).map(({ key, label, icon: Icon }) => {
           const isActive = activeTab === key && !showPendingAgentsView;
