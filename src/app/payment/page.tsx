@@ -330,7 +330,7 @@ export default function PaymentPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-2.5 pb-2 border-b border-border">
             <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-primary/10 flex-shrink-0">
-              <Image src="/urugendo-passenger-app-icon.svg" alt="Urugendo logo" width={34} height={34} unoptimized className="object-contain" />
+              <Image src="/urugendo-transparent-brand-logo.svg" alt="Urugendo logo" width={34} height={34} unoptimized className="object-contain" />
             </div>
             <span className="text-[17px] font-extrabold tracking-tight text-slate-900">Urugendo<span className="text-primary">.</span></span>
           </div>
