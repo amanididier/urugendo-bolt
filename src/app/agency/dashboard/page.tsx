@@ -1238,7 +1238,7 @@ export default function AgencyDashboard() {
         )}
       </AnimatePresence>
 
-      <div className="bg-primary pt-[40px] px-5 pb-8 rounded-b-[32px] relative overflow-hidden print:hidden">
+      <div className="bg-primary pt-[40px] px-5 pb-7 rounded-b-[32px] relative overflow-hidden print:hidden">
         <div className="absolute -top-20 -right-16 w-56 h-56 rounded-full bg-white/8" />
         <div className="absolute -bottom-12 -left-10 w-40 h-40 rounded-full bg-white/5" />
         <div className="relative flex items-center justify-between mb-5">
@@ -1375,7 +1375,7 @@ export default function AgencyDashboard() {
             <button onClick={() => setScannerOpen(false)} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center" aria-label="Close scanner"><X size={21} /></button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-5 pb-10">
-            <div className="relative w-full max-w-xl aspect-[1.65/1] rounded-[28px] overflow-hidden border-2 border-emerald-400 bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)]">
+            <div className="relative w-full max-w-xl aspect-[1.85/1] rounded-[28px] overflow-hidden border-2 border-emerald-400 bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)]">
               <video ref={scannerVideoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
               <div className="absolute inset-5 border-2 border-white/80 rounded-2xl pointer-events-none" />
               <div className="absolute left-5 right-5 top-1/2 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399] pointer-events-none" />
