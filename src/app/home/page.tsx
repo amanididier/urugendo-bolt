@@ -113,7 +113,7 @@ export default function HomePage() {
       </AnimatePresence>
 
       {/* Header */}
-      <div className="bg-primary pt-[56px] px-5 pb-7 rounded-b-[32px] relative overflow-hidden">
+      <div className="bg-primary pt-[40px] px-5 pb-7 rounded-b-[32px] relative overflow-hidden">
         <div className="absolute -top-20 -right-16 w-56 h-56 rounded-full bg-white/8" />
         <div className="absolute -bottom-12 -left-10 w-40 h-40 rounded-full bg-white/5" />
 
