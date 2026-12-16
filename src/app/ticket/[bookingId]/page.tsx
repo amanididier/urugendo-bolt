@@ -437,7 +437,7 @@ export default function TicketDetailPage() {
   const isRejected = status === "rejected";
   const isMissed = status === "missed";
   const isUsed = status === "used" || status === "boarded";
-  const isValidTicket = status === "confirmed" && booking.payment_status === "verified";
+  const isValidTicket = ["confirmed", "active", "upcoming"].includes(status) && booking.payment_status === "verified";
 
   const operatorName =
     typeof booking.trip?.operator === "object" && booking.trip.operator !== null
@@ -631,7 +631,7 @@ export default function TicketDetailPage() {
                 <span className="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase block">
                   {t.ticketCode}
                 </span>
-                <div className="text-xl font-black font-mono tracking-widest ${isUsed ? "text-slate-900 bg-slate-100 border-slate-300" : isValidTicket ? "text-[#00B14F] bg-emerald-50 border-emerald-200" : "text-slate-500 bg-slate-50 border-slate-200"} px-3 py-1 rounded-xl border">
+                <div className={`text-xl font-black font-mono tracking-widest ${isUsed ? "text-slate-900 bg-slate-100 border-slate-300" : isValidTicket ? "text-[#00B14F] bg-emerald-50 border-emerald-200" : "text-slate-500 bg-slate-50 border-slate-200"} px-3 py-1 rounded-xl border`}>
                   {booking.shortCode}
                 </div>
               </div>
@@ -857,7 +857,7 @@ export default function TicketDetailPage() {
 
                 <div className="flex items-center justify-center gap-2 mt-0.5">
                   <span
-                    className={`text-[28px] font-black tracking-wider ${isUsed ? "text-slate-400 line-through" : "text-[#7C3AED]"}`}
+                    className={`text-[28px] font-black tracking-wider ${isUsed ? "text-slate-900 line-through" : isValidTicket ? "text-[#00B14F]" : "text-slate-500"}`}
                   >
                     {booking.shortCode}
                   </span>
