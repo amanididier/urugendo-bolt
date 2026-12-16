@@ -130,11 +130,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/favicon.png", sizes: "any", type: "image/png" },
-      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/urugendo-passenger-app-icon.svg", sizes: "192x192", type: "image/png" },
-      { url: "/urugendo-passenger-app-icon.svg", sizes: "512x512", type: "image/png" },
+      { url: "/urugendo-passenger-app-icon.svg", sizes: "any", type: "image/svg+xml" },
     ],
     apple: "/urugendo-passenger-app-icon.svg",
     shortcut: "/urugendo-passenger-app-icon.svg",
