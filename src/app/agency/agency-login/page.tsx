@@ -732,7 +732,7 @@ function LoginContent() {
           animate={{ scale: 1 }}
           className="text-5xl mb-3 text-center"
         >
-          🏢
+          <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-16 h-16 mx-auto mb-3 rounded-full bg-white p-2 object-contain shadow-md" />
         </motion.div>
         <h1 className="text-[24px] font-extrabold text-white text-center">
           {isSignUp ? "Agent Registration" : "Agency Sign In"}
