@@ -11,3 +11,6 @@ export const agencySupabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     detectSessionInUrl: true,
   },
 });
+
+// Backwards-compatible named export used by existing agency modules.
+export const supabase = agencySupabase;
