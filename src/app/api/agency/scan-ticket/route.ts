@@ -30,11 +30,11 @@ export async function POST(request: Request) {
     });
     const { data: agent, error: agentError } = await admin
       .from("agency_agents")
-      .select("id, status, is_approved, branch_id")
+      .select("id, user_id, status, is_approved, branch_id")
       .ilike("email", user.email)
       .maybeSingle();
 
-    if (agentError || !agent || !(agent.status === "approved" || agent.is_approved === true) || !agent.branch_id) {
+    if (agentError || !agent || !(agent.status === "approved" || agent.is_approved === true) || !agent.branch_id || (agent.user_id && agent.user_id !== user.id)) {
       return NextResponse.json({ error: "Only an approved branch agent can scan tickets." }, { status: 403 });
     }
 
