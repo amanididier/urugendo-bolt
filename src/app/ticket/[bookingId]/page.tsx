@@ -621,7 +621,7 @@ export default function TicketDetailPage() {
                   value={qrPayload}
                   size={150}
                   bgColor={"#FFFFFF"}
-                  fgColor={"#0F172A"}
+                  fgColor={isUsed ? "#111827" : isValidTicket ? "#00B14F" : "#94A3B8"}
                   level={"H"}
                   includeMargin={false}
                 />
