@@ -106,6 +106,42 @@ const cleanStationName = (name: string) =>
 
 export default function AgencyDashboard() {
   const router = useRouter();
+  const [sessionVerified, setSessionVerified] = useState(false);
+
+  // Keep direct dashboard visits safe and restore approved agents after a browser/app restart.
+  useEffect(() => {
+    let active = true;
+    const verifyAgencySession = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!active) return;
+        if (!session?.user) {
+          router.replace("/agency/agency-login");
+          return;
+        }
+        const email = (session.user.email || "").trim().toLowerCase();
+        const [{ data: profile }, { data: agent }] = await Promise.all([
+          supabase.from("profiles").select("status, role").eq("id", session.user.id).maybeSingle(),
+          email
+            ? supabase.from("agency_agents").select("status, is_approved").eq("email", email).maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+        if (!active) return;
+        const approved = profile?.status === "approved" || agent?.status === "approved" || agent?.is_approved === true;
+        if (!approved) {
+          await supabase.auth.signOut();
+          router.replace("/agency/agency-login");
+          return;
+        }
+        setSessionVerified(true);
+      } catch (error) {
+        console.error("[agency] could not verify the saved session:", error);
+        if (active) router.replace("/agency/agency-login");
+      }
+    };
+    verifyAgencySession();
+    return () => { active = false; };
+  }, [router]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [bookings, setBookings] = useState<ExtendedBooking[]>([]);
   const [manifestBookings, setManifestBookings] = useState<ExtendedBooking[]>([]);
@@ -1151,7 +1187,7 @@ export default function AgencyDashboard() {
     }
   };
 
-  if (loading) {
+  if (!sessionVerified || loading) {
     return (
       <div className="bg-surface-secondary pb-[88px] min-h-screen flex items-center justify-center">
         <div className="text-text-muted text-[14px]">
