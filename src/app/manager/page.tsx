@@ -501,34 +501,13 @@ export default function AgencyManagerApp() {
   // ── Computed ───────────────────────────────────────────────────────
   // The Overall / Urugendo / Paper switch projects every displayed figure
   // onto the selected slice of the manifest math.
-  const categoryStats = (stats: PeriodStats) => {
-    if (revenueCategory === "urugendo")
-      return {
-        passengers: stats.urugendoPassengers ?? 0,
-        revenue: stats.urugendoRevenue ?? 0,
-      };
-    if (revenueCategory === "paper")
-      return {
-        passengers: stats.paperPassengers ?? 0,
-        revenue: stats.paperRevenue ?? 0,
-      };
-    return { passengers: stats.passengers, revenue: stats.revenue };
-  };
-
-  const branchStats = branches.map((b) => {
-    const raw = periodStats[b.id] ?? { passengers: 0, revenue: 0 };
-    return { branch: b, stats: categoryStats(raw) };
+  const branchStats = branches.map((branch) => {
+    const stats = periodStats[branch.id];
+    return { branch, stats: { passengers: stats?.urugendoPassengers ?? 0, revenue: 0 } };
   });
-
-  const totalPassengers = branchStats.reduce(
-    (acc, b) => acc + b.stats.passengers,
-    0,
-  );
-
-  const totalRevenue = 0; // Revenue is intentionally hidden in the booking-only manager experience.
-  const topBranch = [...branchStats].sort(
-    (a, b) => b.stats.revenue - a.stats.revenue,
-  )[0];
+  const totalPassengers = branchStats.reduce((sum, item) => sum + item.stats.passengers, 0);
+  const totalRevenue = 0;
+  const topBranch = [...branchStats].sort((a, b) => b.stats.passengers - a.stats.passengers)[0];
 
   /* ---------------------------------------------------------------- */
   /*  Actions                                                          */
