@@ -257,29 +257,12 @@ export default function AgencyDashboard() {
           localStorage.getItem("urugendo_user_email");
         if (!storedAgentEmail) return;
 
-        const { data, error } = await supabase
-          .from("agency_agents")
-          .select("status, branch_name, id, branch_id")
-          .eq("email", storedAgentEmail)
-          .maybeSingle();
-
-        if (!error && data) {
-          setAgentStatus(data.status);
-          // Batch 2: store the branch FK for scoped queries.
-          if (data.branch_id) {
-            setAgentBranchId(data.branch_id);
-            setAgentBranch(
-              data.branch_name ||
-                localStorage.getItem("urugendo_branch") ||
-                "Musanze",
-            );
-          }
-          if (data.status === "pending") {
-            setShowApprovalModal(true);
-          } else {
-            setShowApprovalModal(false);
-          }
-        }
+        // Reuse the branch context saved at first login. Do not query the
+        // agent account again on every app opening; Supabase auth restores locally.
+        const cachedBranchId = localStorage.getItem("urugendo_branch_id");
+        const cachedBranchName = localStorage.getItem("urugendo_branch") || "Musanze";
+        if (cachedBranchId) setAgentBranchId(cachedBranchId);
+        setAgentBranch(cachedBranchName);
 
         // Setup real-time subscription for instant manager approval feedback
         channel = supabase
