@@ -874,7 +874,7 @@ export default function AgencyDashboard() {
     });
   const activeBookings = bookings.filter((b) => b.status !== "cancelled");
   const todayOnlineBookingCount = bookings.filter((booking) => {
-    const createdDate = (booking.createdAt || "").slice(0, 10);
+    const createdDate = booking.createdAt ? new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date(booking.createdAt)) : "";
     return createdDate === getRwandaToday() && !["cancelled", "rejected"].includes(String(booking.status || "").toLowerCase());
   }).length;
   // Phase 1: dashboard metrics count verified Urugendo bookings only.
@@ -1021,7 +1021,10 @@ export default function AgencyDashboard() {
         if (!Detector) throw new Error("Automatic QR scanning is not supported in this browser. Please use the booking-code search instead.");
         const detector = new Detector({ formats: ["qr_code"] });
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-        if (!active || !scannerVideoRef.current) return;
+        if (!active || !scannerVideoRef.current) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         scannerVideoRef.current.srcObject = stream;
         await scannerVideoRef.current.play();
         const scanFrame = async () => {
