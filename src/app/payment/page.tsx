@@ -306,23 +306,18 @@ export default function PaymentPage() {
         )}
       </AnimatePresence>
 
-      <div className="pt-[50px] px-5 pb-3">
+      <div className="bg-primary pt-[40px] px-5 pb-5 rounded-b-[28px] relative overflow-hidden">
         <div className="flex items-center gap-3 mb-1">
           <button
             onClick={() => router.back()}
             className="p-1 -ml-1 active:scale-90 transition-transform cursor-pointer"
           >
-            <ChevronLeft size={24} className="text-slate-900" />
+            <ChevronLeft size={24} className="text-white" />
           </button>
-          <h1 className="text-[20px] font-bold text-slate-900">
-            {t("payment", language)}
+          <h1 className="text-[20px] font-bold text-white">
+            {language === "RW" ? "Ayo wishyura" : "Payment Details"}
           </h1>
         </div>
-        <p className="text-[13px] text-slate-500 ml-8">
-          {language === "RW"
-            ? "🎉 Promosiyo yo kwishyura ubuntu irakora kuri bose!"
-            : "🎉 Free booking promo active for signed-in travelers this month!"}
-        </p>
       </div>
 
       {/* Summary Card with Apple-Style Group Dropdown */}
@@ -384,15 +379,6 @@ export default function PaymentPage() {
             </span>
             <span className="text-[14px] font-semibold text-slate-900">
               {operatorEmoji} {operatorName}
-            </span>
-          </div>
-          <div className="border-t border-slate-100" />
-          <div className="flex justify-between">
-            <span className="text-[14px] text-slate-500">
-              {language === "RW" ? "Icyicaro" : "Seat assignment"}
-            </span>
-            <span className="text-[14px] font-semibold text-slate-900">
-              {language === "RW" ? "Kigenwa mu buryo bwikora" : "Assigned automatically"}
             </span>
           </div>
           <div className="border-t border-slate-100" />
@@ -490,7 +476,6 @@ export default function PaymentPage() {
       </motion.div>
 
       {/* MTN MoMo Code Card */}
-      {false && (
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -512,9 +497,8 @@ export default function PaymentPage() {
             : `A secure MTN MoMo prompt will be sent to your phone. Approve it to activate your ticket.`}
         </p>
       </motion.div>
-      )}
 
-{/* Phone & MoMo Name Input */}
+      {/* Phone & MoMo Name Input */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
