@@ -56,11 +56,11 @@
   button {
     -webkit-tap-highlight-color: transparent;
     user-select: none;
-    transition: transform 140ms ease, filter 140ms ease;
+    transition: filter 140ms ease;
   }
 
   button:not(:disabled):active {
-    transform: scale(0.985);
+    filter: brightness(0.96);
   }
 
   @keyframes route-enter {
