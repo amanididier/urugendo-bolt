@@ -87,7 +87,7 @@ export default function SplashScreen() {
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
               <Image
-                src="/urugendo-passenger-app-icon.svg"
+                src="/urugendo-transparent-brand-logo.svg"
                 alt="Urugendo"
                 width={34}
                 height={34}
