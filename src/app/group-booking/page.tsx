@@ -37,7 +37,7 @@ export default function GroupBookingPage() {
   return (
     <div className="bg-surface-secondary pb-[88px]">
       {/* Header */}
-      <div className="pt-[60px] px-5 pb-5 bg-primary rounded-b-[28px]">
+      <div className="pt-[40px] px-5 pb-5 bg-primary rounded-b-[28px]">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
             <Users size={24} className="text-white" />
