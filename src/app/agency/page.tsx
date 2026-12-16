@@ -38,19 +38,11 @@ export default function AgencyPortalEntry() {
           return;
         }
 
-        // Agents use Supabase's persistent auth session; local display flags are not proof of login.
+        // Supabase restores the persisted session from local browser storage.
+        // No profile/agent database lookups are needed on every app launch.
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.user) return;
-        const email = (session.user.email || "").trim().toLowerCase();
-        const [{ data: profile }, { data: agent }] = await Promise.all([
-          supabase.from("profiles").select("status, role").eq("id", session.user.id).maybeSingle(),
-          email
-            ? supabase.from("agency_agents").select("status, is_approved").eq("email", email).maybeSingle()
-            : Promise.resolve({ data: null }),
-        ]);
         if (!active) return;
-        const approved = profile?.status === "approved" || agent?.status === "approved" || agent?.is_approved === true;
-        if (approved) router.replace("/agency/dashboard");
+        if (session?.user) router.replace("/agency/dashboard");
       } catch (error) {
         console.warn("[agency] session restore check failed:", error);
       } finally {
