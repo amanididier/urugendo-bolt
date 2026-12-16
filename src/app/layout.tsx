@@ -90,13 +90,13 @@ export const metadata: Metadata = {
       "Book intercity buses across Rwanda in seconds. Kigali to Musanze, Rubavu, Huye & beyond — the fastest application yo gutegeraho bisi/bus. Secure, reliable, 24/7.",
     images: [
       {
-        url: "/icon-512.png",
+        url: "/urugendo-passenger-app-icon.svg",
         width: 512,
         height: 512,
         alt: "Urugendo - Rwanda's #1 Bus Booking Platform",
       },
       {
-        url: "/icon-192.png",
+        url: "/urugendo-passenger-app-icon.svg",
         width: 192,
         height: 192,
         alt: "Urugendo App Icon",
@@ -108,7 +108,7 @@ export const metadata: Metadata = {
     title: "Urugendo — #1 Bus Booking Platform in Rwanda",
     description:
       "Best bus booking platform in Rwanda. Kigali to Musanze & all intercity routes — book in seconds. Application yo gutegeraho bisi.",
-    images: ["/icon-512.png"],
+    images: ["/urugendo-passenger-app-icon.svg"],
     creator: "@urugendo",
   },
   robots: {
@@ -133,11 +133,11 @@ export const metadata: Metadata = {
       { url: "/favicon.ico", sizes: "any" },
       { url: "/favicon.png", sizes: "any", type: "image/png" },
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/urugendo-passenger-app-icon.svg", sizes: "192x192", type: "image/png" },
+      { url: "/urugendo-passenger-app-icon.svg", sizes: "512x512", type: "image/png" },
     ],
-    apple: "/apple-touch-icon.png",
-    shortcut: "/favicon.ico",
+    apple: "/urugendo-passenger-app-icon.svg",
+    shortcut: "/urugendo-passenger-app-icon.svg",
   },
   formatDetection: {
     telephone: false,
@@ -163,7 +163,7 @@ const jsonLd = {
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/icon-512.png`,
+        url: `${SITE_URL}/urugendo-passenger-app-icon.svg`,
       },
       description:
         "Urugendo — Rwanda's #1 bus booking platform. Application yo gutegeraho bisi for intercity travel across Rwanda.",
