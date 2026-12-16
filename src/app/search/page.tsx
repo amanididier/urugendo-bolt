@@ -195,12 +195,9 @@ export default function SearchPage() {
       <div className="bg-primary pt-[56px] px-5 pb-5 rounded-b-[28px] relative overflow-hidden">
         <div className="absolute -top-16 -right-12 w-44 h-44 rounded-full bg-white/8" />
         <div className="relative">
-          <div className="flex items-center gap-3 mb-4">
-            <button onClick={() => router.push("/home")} className="p-1 -ml-1 active:scale-90 transition-transform" aria-label="Back to home">
-              <ChevronLeft size={24} className="text-white" />
-            </button>
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20 overflow-hidden">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20 overflow-hidden flex-shrink-0">
                 <Image
                   src="https://assets.kiloapps.io/user_465c60a0-3d95-4712-ac67-4db616199442/5acef383-25d7-4044-8ec7-b13e367e211c/e80493e1-eb86-4e45-bc74-de15449a3015.jpg"
                   alt="Urugendo" width={34} height={34} className="rounded-full object-cover"
@@ -208,6 +205,13 @@ export default function SearchPage() {
               </div>
               <h1 className="text-[21px] font-extrabold text-white tracking-tight">Urugendo<span className="text-accent">.</span></h1>
             </div>
+            <button
+              onClick={() => router.push("/home")}
+              aria-label="Back to home"
+              className="w-10 h-10 rounded-full bg-white/15 border border-white/20 flex items-center justify-center text-white active:scale-90 transition-transform flex-shrink-0"
+            >
+              <ChevronLeft size={21} />
+            </button>
           </div>
           <div className="pl-1">
             <h2 className="text-[19px] font-bold text-white truncate">{search.from} → {search.to}</h2>
