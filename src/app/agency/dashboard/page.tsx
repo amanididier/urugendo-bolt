@@ -1031,6 +1031,8 @@ export default function AgencyDashboard() {
             const codes = await detector.detect(scannerVideoRef.current);
             if (codes?.length && codes[0]?.rawValue) {
               await handleScanQrCode(codes[0].rawValue);
+              detecting = false;
+              if (active) frame = requestAnimationFrame(scanFrame);
               return;
             }
           } catch {}
