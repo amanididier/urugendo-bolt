@@ -125,7 +125,7 @@ export default function HomePage() {
           >
             <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20">
               <Image
-                src="/urugendo-transparent-brand-logo.svg"
+                src="/urugendo-passenger-app-icon.svg"
                 alt="Urugendo"
                 width={34}
                 height={34}
