@@ -36,9 +36,9 @@ export function ClientLayout({ children }: ClientLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F0F0F] flex items-center justify-center p-0 md:p-6">
+    <div className="h-[100dvh] w-full bg-white md:bg-[#0F0F0F] flex items-center justify-center p-0 md:p-6 overflow-hidden">
       {/* Phone Shell */}
-      <div className="relative w-full max-w-[390px] h-[100dvh] md:h-[844px] bg-white md:rounded-[48px] md:border-[9px] md:border-[#111111] overflow-hidden flex flex-col shadow-2xl">
+      <div className="relative w-full md:max-w-[390px] h-[100dvh] min-h-0 md:h-[844px] bg-white md:rounded-[48px] md:border-[9px] md:border-[#111111] overflow-hidden flex flex-col shadow-2xl">
         <RouteProgressBar />
 
         {/* Dynamic Island Notch Overlay - Desktop Demo Only */}
@@ -47,7 +47,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
         </div>
 
         {/* Scrollable Screen Body */}
-        <main className={`flex-1 overflow-y-auto relative ${isNavHidden ? "pb-0" : "pb-[68px]"}`}>{children}</main>
+        <main className={`flex-1 min-h-0 overflow-y-auto overscroll-contain relative ${isNavHidden ? "pb-0" : "pb-[68px]"}`}>{children}</main>
 
         {/* Global Passenger Nav & City Picker */}
         <BottomNav />
