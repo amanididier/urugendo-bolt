@@ -173,8 +173,8 @@ function UserLoginContent() {
         </button>
 
         <div className="text-center mt-2 mb-4">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3">
-            <Sparkles size={24} />
+          <div className="w-14 h-14 rounded-full bg-white border border-slate-100 shadow-sm flex items-center justify-center mx-auto mb-3 p-2">
+            <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-full h-full object-contain" />
           </div>
           <h2 className="text-[22px] font-black text-slate-900 tracking-tight">
             {isSignUp
