@@ -469,7 +469,7 @@ export default function AgencyDashboard() {
             ) {
               new Notification("New Payment Submitted! 📱", {
                 body: `A new booking requires verification. Tap to review.`,
-                icon: "/icon-192.png",
+                icon: "/urugendo-agency-app-icon.svg",
               });
             }
           }
