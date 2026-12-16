@@ -34,9 +34,7 @@ import {
   updateBookingStatus,
   updateTripStatus,
   updateTripEmptySeats,
-  resolveAgentBranchContext,
 } from "@/lib/api";
-import { fetchBranchRevenue } from "@/lib/branchService";
 import type { PeriodStats } from "@/lib/branchService";
 import { getRwandaToday } from "@/lib/dateUtils";
 import {
@@ -218,32 +216,12 @@ export default function AgencyDashboard() {
     };
   }, []);
 
-  // Dynamic agency header — resolve from agent's actual agency/branch
+  // Restore agency and branch labels from values saved at first login.
   useEffect(() => {
-    const email =
-      localStorage.getItem("urugendo_agent_email") ||
-      localStorage.getItem("urugendo_user_email");
-    if (!email) return;
-    supabase
-      .from("agency_agents")
-      .select("agency_name, branch_name, branch_id")
-      .eq("email", email)
-      .maybeSingle()
-      .then(async ({ data }) => {
-        if (data?.agency_name) {
-          setAgencyLabel(data.agency_name);
-          return;
-        }
-        // fallback: branches table if agency_name not set
-        if ((data as any)?.branch_id) {
-          const { data: br } = await supabase
-            .from("branches")
-            .select("agency_name")
-            .eq("id", (data as any).branch_id)
-            .maybeSingle();
-          if ((br as any)?.agency_name) setAgencyLabel((br as any).agency_name);
-        }
-      });
+    setAgencyLabel(localStorage.getItem("urugendo_agency") || "");
+    setAgentBranch(localStorage.getItem("urugendo_branch") || "Musanze");
+    const branchId = localStorage.getItem("urugendo_branch_id");
+    if (branchId) setAgentBranchId(branchId);
   }, []);
 
   // Added Supabase Real-Time Agent Approval Listener & Session Guard
@@ -341,46 +319,18 @@ export default function AgencyDashboard() {
     async function loadDashboardData() {
       setLoading(true);
       try {
-        // ── SOURCE OF TRUTH: branches table resolver ──────────────────
-        const ctx = await resolveAgentBranchContext();
-        let resolvedBranchId: string | null = ctx.matched ? ctx.branchId : null;
+        // Reuse the branch identifier persisted at first login.
+        const resolvedBranchId = localStorage.getItem("urugendo_branch_id");
+        const cachedAgency = localStorage.getItem("urugendo_agency") || "";
+        if (cachedAgency) setAgencyLabel(cachedAgency);
 
-        // Belt & braces: localStorage urugendo_branch_id written at login
-        if (!resolvedBranchId) {
-          const cached = localStorage.getItem("urugendo_branch_id");
-          if (cached) resolvedBranchId = cached;
-        }
-
-        // Last-resort fallback ONLY if the two newer sources both miss
-        const storedAgentEmail =
-          localStorage.getItem("urugendo_agent_email") ||
-          localStorage.getItem("urugendo_user_email");
-        if (!resolvedBranchId && storedAgentEmail) {
-          const { data: agentRow } = await supabase
-            .from("agency_agents")
-            .select("branch_id")
-            .eq("email", storedAgentEmail)
-            .maybeSingle();
-          resolvedBranchId = (agentRow as any)?.branch_id ?? null;
-        }
-
-        // Keep header UI aligned with actual data branch (no more Kigali header + Musanze data)
-        if (ctx.matched) {
-          setAgentBranch(ctx.branchName || defaultBranch);
-          setAgencyLabel(ctx.agencyName || agencyLabel);
-        }
+        setAgentBranch(defaultBranch);
 
         const todayStr = getRwandaToday();
-        const [todayTrips, branchRevenue, branchBookingsRaw] =
-                  await Promise.all([
-                    fetchTripsByDate(todayStr, resolvedBranchId || undefined),
-                    resolvedBranchId
-                      ? fetchBranchRevenue(resolvedBranchId, "today")
-                      : Promise.resolve({ passengers: 0, revenue: 0 }),
-                    resolvedBranchId
-                      ? fetchBookingsByBranch(resolvedBranchId)
-                      : Promise.resolve([] as any),
-                  ]);
+        const [todayTrips, branchBookingsRaw] = await Promise.all([
+          fetchTripsByDate(todayStr, resolvedBranchId || undefined),
+          resolvedBranchId ? fetchBookingsByBranch(resolvedBranchId) : Promise.resolve([] as any),
+        ]);
         
                 if (!isMounted) return;
                 setAgentBranchId(resolvedBranchId);
@@ -391,16 +341,17 @@ export default function AgencyDashboard() {
                 );
                 setTrips(branchTrips);
                 setBookings((branchBookingsRaw as ExtendedBooking[]) || []);
-                // Fetch all bookings for these trips (not branch-scoped) for manifest passenger counts
-                const tripIds = new Set((branchTrips || []).map((t: any) => t.id));
-                if (tripIds.size > 0) {
-                  const { data: allBookings } = await supabase
-                    .from("bookings")
-                    .select("id,trip_id,status,payment_status,branch_id,passenger_name,passenger_phone,momo_name,momo_number,booking_code,short_code,seat_label,seat_id,fare_amount,total_amount,created_at,user_id")
-                    .in("trip_id", [...tripIds]);
-                  setManifestBookings((allBookings as ExtendedBooking[]) || []);
-                }
-                setTodayRevenueData(branchRevenue as PeriodStats);
+                // Manifest data is intentionally not loaded during Phase 1.
+                setManifestBookings([]);
+                const urugendoCount = (branchBookingsRaw || []).filter(isVerifiedDigitalBooking).length;
+                setTodayRevenueData({
+                  passengers: urugendoCount,
+                  revenue: 0,
+                  urugendoPassengers: urugendoCount,
+                  urugendoRevenue: 0,
+                  paperPassengers: 0,
+                  paperRevenue: 0,
+                });
         // empty seats live on trips.empty_seats — the DB is the source of truth
         setEmptySeats(
           Object.fromEntries(
@@ -426,8 +377,11 @@ export default function AgencyDashboard() {
   );
   const scheduleRevenueRefresh = useCallback((branchId: string) => {
     if (revenueRefreshTimer.current) clearTimeout(revenueRefreshTimer.current);
-    revenueRefreshTimer.current = setTimeout(() => {
-      void fetchBranchRevenue(branchId, "today").then(setTodayRevenueData);
+    revenueRefreshTimer.current = setTimeout(async () => {
+      const refreshedBookings = await fetchBookingsByBranch(branchId);
+      setBookings(refreshedBookings as ExtendedBooking[]);
+      const count = refreshedBookings.filter(isVerifiedDigitalBooking).length;
+      setTodayRevenueData({ passengers: count, revenue: 0, urugendoPassengers: count, urugendoRevenue: 0, paperPassengers: 0, paperRevenue: 0 });
     }, 250);
   }, []);
 
