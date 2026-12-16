@@ -28,6 +28,7 @@ import { supabase } from "@/lib/supabase-agency";
 import {
   authenticateManager,
   persistManagerSession,
+  getStoredManager,
 } from "@/lib/managerAuth";
 import { repairAgentBranchOwnership, clearUrugendoSweepableStorage } from "@/lib/api";
 
