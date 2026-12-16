@@ -492,7 +492,7 @@ function AgencyScheduleContent() {
 
   return (
     <div className="bg-surface-secondary min-h-screen pb-[100px] font-sans">
-      <div className="bg-primary text-white pt-[max(18px,env(safe-area-inset-top))] px-5 pb-6 rounded-b-[28px] shadow-sm">
+      <div className="bg-gradient-to-r from-emerald-600 to-primary text-white pt-[max(18px,env(safe-area-inset-top))] px-5 pb-6 rounded-b-[28px] shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <motion.button
             whileTap={{ scale: 0.88 }}
