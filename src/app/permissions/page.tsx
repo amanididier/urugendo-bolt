@@ -71,7 +71,7 @@ export default function PermissionsPage() {
   return (
     <div className="bg-white min-h-screen pb-[88px]">
       {/* Header */}
-      <div className="pt-[60px] px-5 pb-6 bg-primary rounded-b-[28px]">
+      <div className="pt-[40px] px-5 pb-6 bg-primary rounded-b-[28px]">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
