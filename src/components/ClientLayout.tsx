@@ -47,7 +47,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
         </div>
 
         {/* Scrollable Screen Body */}
-        <main className={`flex-1 min-h-0 overflow-y-auto overscroll-contain relative ${isNavHidden ? "pb-0" : "pb-[68px]"}`}>{children}</main>
+        <main key={pathname} className={`flex-1 min-h-0 overflow-y-auto overscroll-contain relative animate-[route-enter_160ms_ease-out] ${isNavHidden ? "pb-0" : "pb-[68px]"}`}>{children}</main>
 
         {/* Global Passenger Nav & City Picker */}
         <BottomNav />
