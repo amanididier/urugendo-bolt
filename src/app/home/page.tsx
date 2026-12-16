@@ -123,13 +123,13 @@ export default function HomePage() {
             animate={{ opacity: 1, x: 0 }}
             className="flex items-center gap-2.5"
           >
-            <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20">
+            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center p-1.5 shadow-sm overflow-hidden">
               <Image
                 src="/urugendo-transparent-brand-logo.svg"
                 alt="Urugendo"
-                width={34}
-                height={34}
-                className="object-contain"
+                width={48}
+                height={48}
+                className="w-full h-full object-contain"
               />
             </div>
             <h1 className="text-[22px] font-extrabold text-white tracking-tight">
