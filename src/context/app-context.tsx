@@ -223,7 +223,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       active = false;
       authListener.subscription.unsubscribe();
     };
-  }, [isAgencySurface, pathname]);
+  }, [isAgencySurface]);
 
   useEffect(() => {
     const checkInterval = setInterval(() => {
