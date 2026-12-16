@@ -603,8 +603,8 @@ export default function AgencyDashboard() {
         () => {
           if (Date.now() - ref.lastBatchAt < 4 * 60 * 1000) return;
           ref.lastBatchAt = Date.now();
-          supabase.auth.getUser().then(async ({ data }) => {
-            const uid = data?.user?.id;
+          supabase.auth.getSession().then(async ({ data }) => {
+            const uid = data?.session?.user?.id;
             if (!uid) return;
             const { supabase: sb } = await import("@/lib/supabase");
             await sb.from("notifications").insert({
