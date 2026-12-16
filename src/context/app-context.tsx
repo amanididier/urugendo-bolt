@@ -69,6 +69,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isAgencySurface = pathname.startsWith("/agency") || pathname.startsWith("/manager");
   const [language, setLanguageState] = useState<Language>("EN");
   const [userRole, setUserRoleState] = useState<UserRole>("passenger");
   const [authReady, setAuthReady] = useState(false);
@@ -110,7 +111,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // role from a previous logout cannot grant the wrong permissions to the
     // next signed-in user. The session-driven effect below sets userRole
     // after we identify the user against profiles/agency_agents.
-    const isAgencySurface = pathname.startsWith("/agency") || pathname.startsWith("/manager");
     const authClient = isAgencySurface ? agencySupabase : supabase;
     let active = true;
     setAuthReady(false);
@@ -253,7 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       active = false;
       authListener.subscription.unsubscribe();
     };
-  }, [pathname]);
+  }, [isAgencySurface]);
 
   useEffect(() => {
     const checkInterval = setInterval(() => {
