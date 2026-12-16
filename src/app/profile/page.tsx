@@ -29,6 +29,7 @@ export default function ProfilePage() {
     setIsLoggedIn,
     userName,
     userPhone,
+    userAvatarUrl,
   } = useApp();
 
   const { unreadCount } = useNotifications();
@@ -131,18 +132,20 @@ export default function ProfilePage() {
   return (
     <div className="bg-slate-50/50 min-h-screen pb-[120px] font-sans">
       {/* Green Header - Unmodified and Consistent */}
-      <div className="bg-primary pt-[60px] pb-8 rounded-b-[32px] flex flex-col items-center shadow-sm">
+      <div className="bg-primary pt-[40px] pb-8 rounded-b-[32px] flex flex-col items-center shadow-sm">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center"
         >
-          <div className="w-[72px] h-[72px] rounded-full bg-white flex items-center justify-center mb-3 border-4 border-white/30 shadow-xs">
-            <span className="text-[24px] font-extrabold text-primary">
-              {isLoggedIn && userName
-                ? userName.substring(0, 2).toUpperCase()
-                : "GU"}
-            </span>
+          <div className="w-[72px] h-[72px] rounded-full bg-white flex items-center justify-center mb-3 border-4 border-white/30 shadow-xs overflow-hidden">
+            {isLoggedIn && userAvatarUrl ? (
+              <img src={userAvatarUrl} alt={`${userName || "User"} profile`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-[24px] font-extrabold text-primary">
+                {isLoggedIn && userName ? userName.substring(0, 2).toUpperCase() : "GU"}
+              </span>
+            )}
           </div>
           <h1 className="text-[20px] font-extrabold text-white tracking-tight">
             {isLoggedIn && userName ? userName : "Guest User"}
