@@ -180,6 +180,7 @@ export default function TicketDetailPage() {
 
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ticketStatusAuthoritative, setTicketStatusAuthoritative] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -217,6 +218,7 @@ export default function TicketDetailPage() {
           status: row.status || current.status,
           payment_status: row.payment_status || current.payment_status,
         } : current);
+        setTicketStatusAuthoritative(true);
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
@@ -235,9 +237,11 @@ export default function TicketDetailPage() {
           const { data: guestData, error: guestError } = await supabase.functions.invoke('guest-checkout?action=ticket', { body: { bookingId, guestToken } });
           if (!guestError && guestData?.booking) {
             found = mapGuestBooking(guestData.booking);
+            setTicketStatusAuthoritative(true);
           }
         } else {
           found = await fetchBookingById(bookingId);
+          if (found) setTicketStatusAuthoritative(true);
         }
 
         if (!found) {
@@ -437,7 +441,7 @@ export default function TicketDetailPage() {
   const isRejected = status === "rejected";
   const isMissed = status === "missed";
   const isUsed = status === "used" || status === "boarded";
-  const isValidTicket = ["confirmed", "active", "upcoming"].includes(status) && booking.payment_status === "verified";
+  const isValidTicket = ticketStatusAuthoritative && ["confirmed", "active", "upcoming"].includes(status) && booking.payment_status === "verified";
 
   const operatorName =
     typeof booking.trip?.operator === "object" && booking.trip.operator !== null
