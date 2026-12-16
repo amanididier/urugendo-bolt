@@ -1283,7 +1283,7 @@ export default function AgencyDashboard() {
 
       <div className="px-4 -mt-3 print:hidden">
         <div className="bg-white rounded-xl p-1 border border-border flex shadow-sm">
-          {(["today", "verify", "manifest"] as const).map((tab) => {
+          {(["today", "verify"] as const).map((tab) => {
             const verifyCount =
               tab === "verify" ? pendingMoMoPayments.length : 0;
             return (
@@ -1296,11 +1296,7 @@ export default function AgencyDashboard() {
                     : "text-text-muted hover:text-text-primary"
                 }`}
               >
-                {tab === "today"
-                  ? "Today"
-                  : tab === "verify"
-                    ? "Verify"
-                    : "Manifest"}
+                {tab === "today" ? "Today" : "Verify"}
                 {tab === "verify" && verifyCount > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-white shadow-sm leading-none">
                     {verifyCount > 99 ? "99+" : verifyCount}
@@ -1315,19 +1311,9 @@ export default function AgencyDashboard() {
       {activeTab === "today" && (
         <div className="px-4 mt-4 space-y-4">
           <div className="bg-gradient-to-r from-emerald-600 to-primary rounded-2xl p-4 text-white shadow-sm">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] text-white/80 font-medium">
-                Today&apos;s Revenue ({agentBranch})
-              </span>
-              <DollarSign size={18} className="text-white/80" />
-            </div>
-            <div className="text-[28px] font-extrabold">
-              {stats.todayRevenue.toLocaleString()} RWF
-            </div>
-            <div className="flex items-center gap-2 mt-2 text-[11px] text-white/90">
-              <TrendingUp size={14} />
-              <span>{stats.todayBookings} station bookings today</span>
-            </div>
+            <p className="text-[12px] font-semibold text-white/80">People booked through Urugendo today</p>
+            <p className="mt-2 text-[30px] font-extrabold">{stats.digitalBookings.toLocaleString()}</p>
+            <p className="mt-1 text-[11px] text-white/85">Confirmed digital bookings · {agentBranch}</p>
           </div>
 
           {/* Batch 2: read-only "Incoming Buses" card. Shows trips that
@@ -1377,39 +1363,11 @@ export default function AgencyDashboard() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <div className="bg-white rounded-xl p-3 border border-border shadow-sm">
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Ticket size={14} className="text-primary" />
-                </div>
-                <span className="text-[10px] font-medium text-text-muted">
-                  Urugendo
-                </span>
-              </div>
-              <div className="text-[20px] font-bold text-primary">
-                {stats.digitalBookings}
-              </div>
-              <div className="text-[9px] text-text-muted">
-                {stats.digitalRevenue.toLocaleString()} RWF digital
-              </div>
-            </div>
-
-            <div className="bg-white rounded-xl p-3 border border-border shadow-sm">
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center">
-                  <Ticket size={14} className="text-amber-600" />
-                </div>
-                <span className="text-[10px] font-medium text-text-muted">
-                  Paper Tickets
-                </span>
-              </div>
-              <div className="text-[20px] font-bold text-amber-600">
-                {stats.paperBookings}
-              </div>
-              <div className="text-[9px] text-text-muted">
-                {stats.paperRevenue.toLocaleString()} RWF counter
-              </div>
+              <div className="flex items-center gap-2 mb-1"><Ticket size={14} className="text-primary" /><span className="text-[10px] font-medium text-text-muted">Urugendo bookings</span></div>
+              <div className="text-[20px] font-bold text-primary">{stats.digitalBookings}</div>
+              <div className="text-[9px] text-text-muted">Passengers booked through the app</div>
             </div>
           </div>
 
