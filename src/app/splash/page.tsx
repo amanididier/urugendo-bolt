@@ -26,6 +26,9 @@ export default function SplashScreen() {
 
   // Listen for the beforeinstallprompt event
   useEffect(() => {
+    // Warm the passenger search homepage before the user taps Buy Ticket.
+    router.prefetch("/home");
+
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as any);
@@ -72,13 +75,15 @@ export default function SplashScreen() {
           alt="Rwanda Intercity Bus"
           fill
           priority
+          unoptimized
+          sizes="100vw"
           className="object-cover opacity-35"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12] via-[#0A1A12]/80 to-transparent" />
       </motion.div>
 
       <div className="relative z-10 flex flex-col justify-between h-full min-h-0 px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
-        <div className="flex justify-between items-center pt-4">
+        <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-white/95 flex items-center justify-center shadow-md overflow-hidden">
               <Image
@@ -138,7 +143,7 @@ export default function SplashScreen() {
                 if (isOpeningBuy) return;
                 if (typeof navigator !== "undefined") navigator.vibrate?.(18);
                 setIsOpeningBuy(true);
-                router.push("/buy");
+                router.push("/home");
               }}
               disabled={isOpeningBuy}
               className="w-full min-h-13 bg-primary text-white font-extrabold text-[15px] rounded-2xl shadow-lg shadow-primary/30 flex items-center justify-center gap-2.5 active:scale-[0.97] active:brightness-95 transition-[transform,filter,opacity] duration-150 disabled:opacity-80 cursor-pointer"
