@@ -119,20 +119,8 @@ export default function AgencyDashboard() {
           router.replace("/agency/agency-login");
           return;
         }
-        const email = (session.user.email || "").trim().toLowerCase();
-        const [{ data: profile }, { data: agent }] = await Promise.all([
-          supabase.from("profiles").select("status, role").eq("id", session.user.id).maybeSingle(),
-          email
-            ? supabase.from("agency_agents").select("status, is_approved").eq("email", email).maybeSingle()
-            : Promise.resolve({ data: null }),
-        ]);
-        if (!active) return;
-        const approved = profile?.status === "approved" || agent?.status === "approved" || agent?.is_approved === true;
-        if (!approved) {
-          await supabase.auth.signOut();
-          router.replace("/agency/agency-login");
-          return;
-        }
+        // The Supabase client restores this persisted session locally.
+        // Account/approval records are not re-fetched on every app opening.
         setSessionVerified(true);
       } catch (error) {
         console.error("[agency] could not verify the saved session:", error);
