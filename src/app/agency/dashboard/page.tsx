@@ -77,7 +77,6 @@ interface PendingMoMoPayment {
   passengerName: string;
   tripRoute: string;
   date: string;
-  amount: number;
   status: "pending" | "confirmed";
   shortCode: string;
 }
