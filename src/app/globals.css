@@ -56,6 +56,25 @@
   button {
     -webkit-tap-highlight-color: transparent;
     user-select: none;
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.985);
+  }
+
+  @keyframes route-enter {
+    from { opacity: 0.94; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   input, textarea {
