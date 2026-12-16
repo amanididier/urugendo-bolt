@@ -60,6 +60,7 @@ interface AppContextType {
   setUserEmail: (email: string) => void;
   userPhone: string;
   setUserPhone: (phone: string) => void;
+  userAvatarUrl: string;
   groupPassengers: string[];
   setGroupPassengers: (passengers: string[]) => void;
   branchNames: string[];
@@ -78,6 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [userName, setUserNameState] = useState<string>("");
   const [userEmail, setUserEmailState] = useState<string>("");
   const [userPhone, setUserPhoneState] = useState<string>("");
+  const [userAvatarUrl, setUserAvatarUrl] = useState<string>("");
   const [groupPassengers, setGroupPassengers] = useState<string[]>([]);
   const [bookings, setBookings] = useState<Booking[]>(sampleBookings);
   const [branchNames, setBranchNames] = useState<string[]>([
@@ -118,6 +120,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setUserNameState("");
     setUserEmailState("");
     setUserPhoneState("");
+    setUserAvatarUrl("");
     if (!isAgencySurface) {
       setUserNameState("");
       setUserEmailState("");
@@ -136,6 +139,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           "Traveler";
         const resolvedEmail = session.user.email || "";
         const resolvedPhone = meta?.phone || "";
+        const resolvedAvatar = meta?.avatar_url || meta?.picture || meta?.photo_url || "";
 
         const userEmail = session.user.email || "";
         const [{ data: managerRow }, { data: profileRoleRow }] = await Promise.all([
@@ -163,6 +167,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUserNameState("");
           setUserEmailState("");
           setUserPhoneState("");
+          setUserAvatarUrl("");
           setUserRoleState("passenger");
           localStorage.removeItem("urugendo_is_logged_in");
           localStorage.removeItem("urugendo_user_name");
@@ -173,6 +178,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUserNameState(resolvedName);
           setUserEmailState(resolvedEmail);
           if (resolvedPhone) setUserPhoneState(resolvedPhone);
+          setUserAvatarUrl(resolvedAvatar);
           if (isAgencySurface) {
             localStorage.setItem("urugendo_agency_is_logged_in", "true");
             localStorage.setItem("urugendo_agency_user_name", resolvedName);
@@ -203,6 +209,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUserNameState("");
         setUserEmailState("");
         setUserPhoneState("");
+        setUserAvatarUrl("");
         setUserRoleState("passenger");
         if (isAgencySurface) {
           localStorage.removeItem("urugendo_agency_is_logged_in");
@@ -232,6 +239,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setUserNameState("");
           setUserEmailState("");
           setUserPhoneState("");
+          setUserAvatarUrl("");
           if (isAgencySurface) {
             localStorage.removeItem("urugendo_agency_is_logged_in");
             localStorage.removeItem("urugendo_agency_user_name");
@@ -425,6 +433,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUserEmail,
         userPhone,
         setUserPhone,
+        userAvatarUrl,
         groupPassengers,
         setGroupPassengers,
         branchNames,
