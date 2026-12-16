@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -8,15 +8,16 @@ function ProgressBarInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  const currentRoute = pathname + "?" + searchParams.toString();
+  const previousRoute = useRef(currentRoute);
 
   useEffect(() => {
+    if (previousRoute.current === currentRoute) return;
+    previousRoute.current = currentRoute;
     setIsLoading(true);
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 400);
-
+    const timer = setTimeout(() => setIsLoading(false), 180);
     return () => clearTimeout(timer);
-  }, [pathname, searchParams]);
+  }, [currentRoute]);
 
   return (
     <AnimatePresence>
