@@ -456,14 +456,9 @@ export default function TicketDetailPage() {
   const fromTerminal = getTerminalName(booking.trip?.from);
   const toTerminal = getTerminalName(booking.trip?.to);
 
-  const qrPayload = JSON.stringify({
-    code: booking.shortCode,
-    passenger: booking.passengerName,
-    route: `${fromCity}-${toCity}`,
-    seat: booking.seat || "3C",
-    agency: operatorName,
-    status: booking.status || "confirmed",
-  });
+  // The QR contains only an identifier. Ticket validity and used state are
+  // always decided from the server-side booking record, never QR payload data.
+  const qrPayload = JSON.stringify({ code: booking.shortCode });
 
   return (
     <div className="min-h-screen bg-slate-100/80 pb-12 font-sans antialiased">
