@@ -37,7 +37,7 @@ export default function AgencyNotificationsPage() {
           const row = payload.new; if (!row || !mounted) return;
           setNotifications((prev) => [{ id: row.id, title: row.title, message: row.message, type: row.type, read: row.read, created_at: row.created_at }, ...prev]);
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-            try { new Notification(row.title, { body: row.message, icon: "/favicon.png" }); } catch {}
+            try { new Notification(row.title, { body: row.message, icon: "/urugendo-agency-app-icon.svg" }); } catch {}
           }
         })
         .on("postgres_changes" as any, { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, (payload: any) => {
