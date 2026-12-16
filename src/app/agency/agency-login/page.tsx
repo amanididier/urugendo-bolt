@@ -65,6 +65,11 @@ function LoginContent() {
   useEffect(() => {
     let active = true;
     const restoreExistingSession = async () => {
+      // Manager authentication uses its own signed, persisted session.
+      if (getStoredManager()) {
+        if (active) router.replace("/manager");
+        return;
+      }
       const { data: { session } } = await supabase.auth.getSession();
       if (!active || !session?.user) return;
       const userEmail = (session.user.email || "").trim().toLowerCase();
