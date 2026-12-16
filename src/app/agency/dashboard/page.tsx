@@ -1202,8 +1202,8 @@ export default function AgencyDashboard() {
       <div className="bg-primary pt-[60px] px-5 pb-5 rounded-b-[28px] print:hidden">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-2xl">
-              🚌
+            <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center p-1.5 shadow-sm overflow-hidden">
+              <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-full h-full object-contain" />
             </div>
             <div>
               <h1 className="text-[20px] font-extrabold text-white">
