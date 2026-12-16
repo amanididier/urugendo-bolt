@@ -7,6 +7,7 @@ import { fetchAgencyBranches, type BranchRecord } from "@/lib/branchService";
 import { fetchBookingsByBranch } from "@/lib/api";
 import { getStoredManager } from "@/lib/managerAuth";
 import type { Booking } from "@/lib/types";
+import { isVerifiedDigitalBooking } from "@/lib/manifestMath";
 
 type Period = "day" | "month" | "year";
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
@@ -42,7 +43,7 @@ export default function ManagerReportsPage() {
   useEffect(() => { void load(); }, [load]);
 
   const filtered = useMemo(() => bookings.filter((booking) => {
-    if (booking.status === "cancelled") return false;
+    if (!isVerifiedDigitalBooking(booking)) return false;
     const dateValue = (booking as any).createdAt || (booking as any).bookingDate || (booking as any).created_at;
     if (dateValue) {
       const date = new Date(dateValue).toISOString().slice(0, 10);
