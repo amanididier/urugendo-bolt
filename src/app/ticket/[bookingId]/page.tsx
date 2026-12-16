@@ -201,6 +201,27 @@ export default function TicketDetailPage() {
       if (token !== guestToken) setGuestToken(token);
     }
   }, [bookingId, guestToken]);
+  useEffect(() => {
+    if (!bookingId) return;
+    const channel = supabase
+      .channel(`ticket-status-${bookingId}`)
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "bookings",
+        filter: `id=eq.${bookingId}`,
+      }, (payload: any) => {
+        const row = payload.new;
+        setBooking((current) => current ? {
+          ...current,
+          status: row.status || current.status,
+          payment_status: row.payment_status || current.payment_status,
+        } : current);
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [bookingId]);
+
 
 
 
@@ -416,6 +437,7 @@ export default function TicketDetailPage() {
   const isRejected = status === "rejected";
   const isMissed = status === "missed";
   const isUsed = status === "used" || status === "boarded";
+  const isValidTicket = status === "confirmed" && booking.payment_status === "verified";
 
   const operatorName =
     typeof booking.trip?.operator === "object" && booking.trip.operator !== null
@@ -609,7 +631,7 @@ export default function TicketDetailPage() {
                 <span className="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase block">
                   {t.ticketCode}
                 </span>
-                <div className="text-xl font-black font-mono tracking-widest text-[#00B14F] bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
+                <div className="text-xl font-black font-mono tracking-widest ${isUsed ? "text-slate-900 bg-slate-100 border-slate-300" : isValidTicket ? "text-[#00B14F] bg-emerald-50 border-emerald-200" : "text-slate-500 bg-slate-50 border-slate-200"} px-3 py-1 rounded-xl border">
                   {booking.shortCode}
                 </div>
               </div>
@@ -859,7 +881,7 @@ export default function TicketDetailPage() {
                   value={qrPayload}
                   size={140}
                   bgColor={"#FFFFFF"}
-                  fgColor={isUsed ? "#94A3B8" : isPending ? "#94A3B8" : "#00B14F"}
+                  fgColor={isUsed ? "#111827" : isValidTicket ? "#00B14F" : "#94A3B8"}
                   level={"M"}
                   includeMargin={false}
                 />
