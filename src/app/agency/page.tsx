@@ -20,7 +20,6 @@ export default function AgencyPortalEntry() {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [installHelp, setInstallHelp] = useState("");
-  const [checkingAccess, setCheckingAccess] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -45,8 +44,6 @@ export default function AgencyPortalEntry() {
         if (session?.user) router.replace("/agency/dashboard");
       } catch (error) {
         console.warn("[agency] session restore check failed:", error);
-      } finally {
-        if (active) setCheckingAccess(false);
       }
     };
 
@@ -71,10 +68,6 @@ export default function AgencyPortalEntry() {
       : (isIos ? "In Safari, tap Share, then Add to Home Screen." : "Use your browser menu and choose Install app or Add to Home screen."));
   };
 
-  if (checkingAccess) {
-    return <main className="min-h-[100dvh] bg-[#F7FAF8] flex items-center justify-center text-sm text-slate-500">{isKinyarwanda ? "Turafungura aho mukorera..." : "Opening your agency workspace…"}</main>;
-  }
-
   return (
     <main className="relative min-h-[100dvh] h-[100dvh] w-full overflow-hidden bg-black">
       <Image
@@ -92,6 +85,13 @@ export default function AgencyPortalEntry() {
             {lang}
           </button>
         ))}
+      </div>
+      <div className="absolute inset-x-0 bottom-[max(24px,env(safe-area-inset-bottom))] z-20 flex justify-center px-6">
+        <button type="button" onClick={() => router.push("/agency/agency-login")}
+          className="flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-full bg-[#F6C445] px-8 text-base font-extrabold text-[#173B2D] shadow-xl shadow-black/20 transition hover:bg-[#FFD45F] active:scale-[0.98]">
+          {isKinyarwanda ? "Tangira" : "Get Started"}
+          <ArrowRight className="h-5 w-5" />
+        </button>
       </div>
     </main>
   );
