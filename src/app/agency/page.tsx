@@ -76,65 +76,22 @@ export default function AgencyPortalEntry() {
   }
 
   return (
-    <main className="min-h-[100dvh] w-full bg-[#F7FAF8] text-slate-900">
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[520px] flex-col px-5 pb-6 pt-[max(14px,env(safe-area-inset-top))]">
-        <header className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 p-1 shadow-sm">
-              <Image src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" width={36} height={36} className="h-full w-full object-contain" />
-            </div>
-            <div className="flex items-center gap-2">
-              <p className="text-[16px] font-bold tracking-tight">Urugendo</p>
-              <span className="text-[11px] text-slate-400">{isKinyarwanda ? "Ibigo bitwara abagenzi" : "Agency"}</span>
-            </div>
-          </div>
-          <div className="flex rounded-full border border-slate-200 bg-white p-1 text-[11px] font-bold">
-            {(["EN", "RW"] as const).map((lang) => (
-              <button key={lang} type="button" onClick={() => setLanguage(lang)} aria-pressed={language === lang}
-                className={`rounded-full px-3 py-1.5 transition ${language === lang ? "bg-[#00B85C] text-white" : "text-slate-500"}`}>
-                {lang}
-              </button>
-            ))}
-          </div>
-        </header>
-
-        <section className="flex flex-1 flex-col justify-center py-6">
-          <div className="mb-6 overflow-hidden rounded-[26px] bg-white shadow-sm">
-            <Image
-              src={isKinyarwanda ? "/Agency-onboarding-kiny (2).jpeg" : "/agency-onboarding-eng.jpeg"}
-              alt={isKinyarwanda ? "Urugendo — genzura booking zawe mu buryo bworoshye" : "Urugendo agency booking"}
-              width={1200}
-              height={1200}
-              priority
-              sizes="(max-width: 520px) 100vw, 520px"
-              className="h-auto w-full object-cover"
-            />
-          </div>
-          <div className="max-w-[420px]">
-            <h1 className="text-[clamp(2rem,9vw,3rem)] font-bold leading-[1.08] tracking-[-0.045em]">
-              {isKinyarwanda ? "Genzura booking zawe mu buryo bworoshye." : "Manage bookings effortlessly."}
-            </h1>
-            <p className="mt-3 max-w-[390px] text-[14px] leading-6 text-slate-500">
-              {isKinyarwanda ? "Korohereza abagenzi kubona no gutumiza imyanya kuri serivisi zanyu." : "Make it easier for passengers to discover and book your available trips."}
-            </p>
-            <button onClick={() => router.push("/agency/agency-login")}
-              className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#00B85C] px-5 text-[14px] font-semibold text-white transition active:scale-[0.99]">
-              {isKinyarwanda ? "Injira muri konti y'ikigo" : "Agency sign in"} <ArrowRight size={17} />
-            </button>
-            {!isInstalled && (
-              <button onClick={install}
-                className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.99]">
-                <Download size={16} /> {isKinyarwanda ? "Shyira app muri telefoni" : "Install agency app"}
-              </button>
-            )}
-            {installHelp && <p className="mt-3 text-center text-xs text-slate-500">{installHelp}</p>}
-          </div>
-        </section>
-
-        <footer className="text-center text-[10px] text-slate-400">
-          © {new Date().getFullYear()} Urugendo
-        </footer>
+    <main className="relative min-h-[100dvh] h-[100dvh] w-full overflow-hidden bg-black">
+      <Image
+        src={isKinyarwanda ? "/Agency-onboarding-kiny (2).jpeg" : "/agency-onboarding-eng.jpeg"}
+        alt={isKinyarwanda ? "Urugendo — onboarding y'ibigo" : "Urugendo agency onboarding"}
+        fill
+        priority
+        sizes="100vw"
+        className="object-contain"
+      />
+      <div className="absolute right-4 top-[max(14px,env(safe-area-inset-top))] z-10 flex rounded-full border border-white/40 bg-black/35 p-1 text-[11px] font-bold text-white backdrop-blur-md">
+        {(["EN", "RW"] as const).map((lang) => (
+          <button key={lang} type="button" onClick={() => setLanguage(lang)} aria-pressed={language === lang}
+            className={`rounded-full px-3 py-1.5 transition ${language === lang ? "bg-white text-slate-900" : "text-white"}`}>
+            {lang}
+          </button>
+        ))}
       </div>
     </main>
-  );
 }
