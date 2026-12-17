@@ -82,7 +82,7 @@ export default function SplashScreen() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12]/70 via-transparent to-transparent" />
       </motion.div>
 
-      <div className="relative z-20 flex h-full min-h-0 flex-col px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
+      <div className="relative z-20 flex h-full min-h-0 flex-col px-5 pt-[calc(env(safe-area-inset-top)+1.75rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-6 sm:pt-10 sm:pb-6 text-white">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
@@ -117,19 +117,11 @@ export default function SplashScreen() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col items-start justify-between gap-5 pt-[clamp(1.5rem,6vh,3.5rem)] pb-[clamp(1rem,4vh,2rem)] text-left sm:gap-7">
+        <div className="flex min-h-0 flex-1 flex-col items-start justify-between gap-5 pt-[clamp(1.5rem,6vh,3.5rem)] pb-[clamp(2rem,5vh,3rem)] text-left sm:gap-7">
           <div className="w-full max-w-xl space-y-2 sm:space-y-3">
             <h1 className="text-balance text-left text-[clamp(1.45rem,5.5vw,2rem)] font-black leading-[1.12] tracking-tight drop-shadow-lg">
-              {language === "RW"
-                ? "Urugendo rwawe rwose, mu ntoki zawe."
-                : "Your journey across Rwanda, simplified."}
+              <>{language === "RW" ? "Hehe no gutonda" : "Hehe no gutonda"}<br />imirongo</>
             </h1>
-
-            <p className="max-w-[340px] text-left text-[12px] font-medium leading-relaxed text-white/90 drop-shadow-md sm:max-w-xl sm:text-sm">
-              {language === "RW"
-                ? "Shakisha, gereranya kandi utegere bisi ku buryo bworoshye. Application yo gutegeraho bisi."
-                : "Search, compare, and book express bus tickets for all routes instantly."}
-            </p>
           </div>
 
           <div className="w-full max-w-md space-y-3 pt-1 mt-auto">
