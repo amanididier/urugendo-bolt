@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/app-context";
 import { t } from "@/lib/translations";
 import Image from "next/image";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export default function SplashScreen() {
   const router = useRouter();
@@ -63,7 +63,7 @@ export default function SplashScreen() {
   };
 
   return (
-    <div className="relative w-full min-h-[100dvh] overflow-hidden bg-[#0A1A12] touch-pan-y">
+    <div className="relative w-full h-[100dvh] overflow-hidden bg-[#0A1A12] touch-pan-y">
       <motion.div
         initial={{ scale: 1.05 }}
         animate={{ scale: 1 }}
@@ -82,7 +82,7 @@ export default function SplashScreen() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12]/70 via-transparent to-transparent" />
       </motion.div>
 
-      <div className="relative z-20 flex flex-col justify-between min-h-[100dvh] px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
+      <div className="relative z-20 flex h-full min-h-0 flex-col px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
@@ -117,27 +117,22 @@ export default function SplashScreen() {
           </div>
         </div>
 
-        <div className="space-y-4 sm:space-y-6 mb-1">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-bold backdrop-blur-md">
-            <ShieldCheck size={14} />
-            {language === "RW"
-              ? "Porogaramu ya Mbere mu Rwanda"
-              : "#1 Bus Booking in Rwanda"}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 pb-2 text-center sm:gap-7">
+          <div className="w-full max-w-xl space-y-3 sm:space-y-4">
+            <h1 className="text-balance text-center text-[clamp(1.8rem,7vw,2.75rem)] font-black leading-[1.08] tracking-tight drop-shadow-lg">
+              {language === "RW"
+                ? "Urugendo rwawe rwose, mu ntoki zawe."
+                : "Your journey across Rwanda, simplified."}
+            </h1>
+
+            <p className="mx-auto max-w-[340px] text-center text-[14px] font-medium leading-relaxed text-white/90 drop-shadow-md sm:max-w-xl sm:text-base">
+              {language === "RW"
+                ? "Shakisha, gereranya kandi utegere bisi ku buryo bworoshye. Application yo gutegeraho bisi."
+                : "Search, compare, and book express bus tickets for all routes instantly."}
+            </p>
           </div>
 
-          <h1 className="text-[clamp(1.8rem,8vw,2.125rem)] font-black leading-[1.08] tracking-tight">
-            {language === "RW"
-              ? "Urugendo rwawe rwose, mu ntoki zawe."
-              : "Your journey across Rwanda, simplified."}
-          </h1>
-
-          <p className="text-[14px] text-white/80 leading-relaxed font-medium max-w-[320px]">
-            {language === "RW"
-              ? "Shakisha, gereranya kandi utegere bisi ku buryo bworoshye. Application yo gutegeraho bisi."
-              : "Search, compare, and book express bus tickets for all routes instantly."}
-          </p>
-
-          <div className="space-y-3 pt-2">
+          <div className="w-full max-w-md space-y-3 pt-1">
             <button
               onClick={() => {
                 if (isOpeningBuy) return;
@@ -160,11 +155,7 @@ export default function SplashScreen() {
             </button>
           </div>
 
-          
-
-          {installHelp && <p className="text-center text-xs text-white/80">{installHelp}</p>}
-
-
+          {installHelp && <p className="max-w-md text-center text-xs text-white/90">{installHelp}</p>}
         </div>
       </div>
     </div>
