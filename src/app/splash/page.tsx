@@ -75,7 +75,6 @@ export default function SplashScreen() {
           alt={language === "RW" ? "Urugendo — urugendo rworoshye" : "Urugendo — easier bus journeys"}
           fill
           priority
-          unoptimized
           sizes="100vw"
           quality={75}
           className="object-cover opacity-100"
@@ -143,7 +142,7 @@ export default function SplashScreen() {
               onClick={handleInstallApp}
               className="w-full min-h-13 bg-white/10 border border-white/25 text-white font-extrabold text-[15px] rounded-2xl flex items-center justify-center gap-2.5 active:scale-[0.97] active:brightness-110 transition-[transform,filter] duration-150 cursor-pointer"
             >
-              <span>{language === "RW" ? "Manura app" : "Download app"}</span>
+              <span>{language === "RW" ? "Downloading app" : "Download app"}</span>
               <ArrowRight size={18} />
             </button>
           </div>
