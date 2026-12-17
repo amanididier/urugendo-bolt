@@ -71,7 +71,7 @@ export default function SplashScreen() {
         className="absolute inset-0 bg-[#0A1A12]"
       >
         <Image
-          src={language === "RW" ? "/passenger-onboarding-kiny.jpeg" : "/passenger-onboarding-eng.jpeg"}
+          src="/passenger-onboarding -overall.jpeg"
           alt={language === "RW" ? "Urugendo — urugendo rworoshye" : "Urugendo — easier bus journeys"}
           fill
           priority
