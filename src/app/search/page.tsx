@@ -197,10 +197,13 @@ export default function SearchPage() {
         <div className="relative">
           <div className="flex items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full bg-white/15 p-0.5 ring-1 ring-white/20 overflow-hidden flex-shrink-0">
+              <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center p-1.5 shadow-sm overflow-hidden flex-shrink-0">
                 <Image
                   src="/urugendo-transparent-brand-logo.svg"
-                  alt="Urugendo" width={34} height={34} className="object-contain"
+                  alt="Urugendo"
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-contain"
                 />
               </div>
               <h1 className="text-[21px] font-extrabold text-white tracking-tight">Urugendo<span className="text-accent">.</span></h1>
