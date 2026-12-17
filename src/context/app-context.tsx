@@ -97,7 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (active && branches && branches.length > 0) setBranchNames(branches);
     });
     const savedLang = localStorage.getItem("urugendo_language");
-    if (savedLang === "EN" || savedLang === "FR" || savedLang === "KIN") {
+    if (savedLang === "EN" || savedLang === "RW") {
       setLanguageState(savedLang as Language);
     }
     const savedStatus = localStorage.getItem("urugendo_agent_status");
