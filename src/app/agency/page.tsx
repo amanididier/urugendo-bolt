@@ -83,7 +83,7 @@ export default function AgencyPortalEntry() {
         fill
         priority
         sizes="100vw"
-        className="object-contain"
+        className="object-cover"
       />
       <div className="absolute right-4 top-[max(14px,env(safe-area-inset-top))] z-10 flex rounded-full border border-white/40 bg-black/35 p-1 text-[11px] font-bold text-white backdrop-blur-md">
         {(["EN", "RW"] as const).map((lang) => (
