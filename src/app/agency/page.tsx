@@ -86,7 +86,7 @@ export default function AgencyPortalEntry() {
           </button>
         ))}
       </div>
-      <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+2rem)] z-20 flex justify-center px-5 sm:px-6">
+      <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-20 flex justify-center px-5 sm:px-6">
         <button type="button" onClick={() => router.push("/agency/agency-login")}
           className="flex min-h-13 w-full max-w-md items-center justify-center gap-2.5 rounded-2xl bg-primary px-8 text-[15px] font-extrabold text-white shadow-lg shadow-primary/30 transition-[transform,filter] duration-150 hover:brightness-105 active:scale-[0.97] active:brightness-95">
           {isKinyarwanda ? "Tangira" : "Get Started"}
