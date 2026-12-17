@@ -117,7 +117,7 @@ export default function SplashScreen() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col items-start justify-start gap-5 pt-[clamp(2rem,9vh,5rem)] pb-2 text-left sm:gap-7">
+        <div className="flex min-h-0 flex-1 flex-col items-start justify-between gap-5 pt-[clamp(1.5rem,6vh,3.5rem)] pb-[clamp(1rem,4vh,2rem)] text-left sm:gap-7">
           <div className="w-full max-w-xl space-y-2 sm:space-y-3">
             <h1 className="text-balance text-left text-[clamp(1.45rem,5.5vw,2rem)] font-black leading-[1.12] tracking-tight drop-shadow-lg">
               {language === "RW"
@@ -132,7 +132,7 @@ export default function SplashScreen() {
             </p>
           </div>
 
-          <div className="w-full max-w-md space-y-3 pt-1">
+          <div className="w-full max-w-md space-y-3 pt-1 mt-auto">
             <button
               onClick={() => {
                 if (isOpeningBuy) return;
