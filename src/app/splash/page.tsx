@@ -117,15 +117,15 @@ export default function SplashScreen() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 pb-2 text-center sm:gap-7">
-          <div className="w-full max-w-xl space-y-3 sm:space-y-4">
-            <h1 className="text-balance text-center text-[clamp(1.8rem,7vw,2.75rem)] font-black leading-[1.08] tracking-tight drop-shadow-lg">
+        <div className="flex min-h-0 flex-1 flex-col items-start justify-start gap-5 pt-[clamp(2rem,9vh,5rem)] pb-2 text-left sm:gap-7">
+          <div className="w-full max-w-xl space-y-2 sm:space-y-3">
+            <h1 className="text-balance text-left text-[clamp(1.45rem,5.5vw,2rem)] font-black leading-[1.12] tracking-tight drop-shadow-lg">
               {language === "RW"
                 ? "Urugendo rwawe rwose, mu ntoki zawe."
                 : "Your journey across Rwanda, simplified."}
             </h1>
 
-            <p className="mx-auto max-w-[340px] text-center text-[14px] font-medium leading-relaxed text-white/90 drop-shadow-md sm:max-w-xl sm:text-base">
+            <p className="max-w-[340px] text-left text-[12px] font-medium leading-relaxed text-white/90 drop-shadow-md sm:max-w-xl sm:text-sm">
               {language === "RW"
                 ? "Shakisha, gereranya kandi utegere bisi ku buryo bworoshye. Application yo gutegeraho bisi."
                 : "Search, compare, and book express bus tickets for all routes instantly."}
