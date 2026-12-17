@@ -63,12 +63,12 @@ export default function SplashScreen() {
   };
 
   return (
-    <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#0A1A12] touch-pan-y">
+    <div className="relative w-full min-h-[100dvh] overflow-hidden bg-[#0A1A12] touch-pan-y">
       <motion.div
         initial={{ scale: 1.05 }}
         animate={{ scale: 1 }}
         transition={{ duration: 4, ease: "easeOut" }}
-        className="absolute inset-0"
+        className="absolute inset-0 bg-[#0A1A12]"
       >
         <Image
           src={language === "RW" ? "/passenger-onboarding-kiny.jpeg" : "/passenger-onboarding-eng.jpeg"}
@@ -77,12 +77,12 @@ export default function SplashScreen() {
           priority
           unoptimized
           sizes="100vw"
-          className="object-cover opacity-35"
+          className="object-contain opacity-100"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12] via-[#0A1A12]/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12]/70 via-transparent to-transparent" />
       </motion.div>
 
-      <div className="relative z-10 flex flex-col justify-between h-full min-h-0 px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
+      <div className="relative z-10 flex flex-col justify-between min-h-[100dvh] px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
