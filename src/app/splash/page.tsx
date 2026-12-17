@@ -77,12 +77,12 @@ export default function SplashScreen() {
           priority
           unoptimized
           sizes="100vw"
-          className="object-contain opacity-100"
+          className="object-cover opacity-100"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12]/70 via-transparent to-transparent" />
       </motion.div>
 
-      <div className="relative z-10 flex flex-col justify-between min-h-[100dvh] px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
+      <div className="relative z-20 flex flex-col justify-between min-h-[100dvh] px-5 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 text-white">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
