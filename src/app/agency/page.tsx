@@ -71,7 +71,7 @@ export default function AgencyPortalEntry() {
   return (
     <main className="relative min-h-[100dvh] h-[100dvh] w-full overflow-hidden bg-black">
       <Image
-        src={isKinyarwanda ? "/Agency-onboarding-kiny (2).jpeg" : "/agency-onboarding-eng.jpeg"}
+        src="/agency-oboarding-overall.jpeg"
         alt={isKinyarwanda ? "Urugendo — onboarding y'ibigo" : "Urugendo agency onboarding"}
         fill
         priority
