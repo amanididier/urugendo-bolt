@@ -71,8 +71,8 @@ export default function SplashScreen() {
         className="absolute inset-0"
       >
         <Image
-          src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=80&w=1000&auto=format&fit=crop"
-          alt="Rwanda Intercity Bus"
+          src={language === "RW" ? "/passenger-onboarding-kiny.jpeg" : "/passenger-onboarding-eng.jpeg"}
+          alt={language === "RW" ? "Urugendo — urugendo rworoshye" : "Urugendo — easier bus journeys"}
           fill
           priority
           unoptimized
