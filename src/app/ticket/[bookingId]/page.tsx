@@ -457,7 +457,7 @@ export default function TicketDetailPage() {
   }
 
   const status = (booking.status || "confirmed").toLowerCase();
-  const isPending = status === "pending";
+  const isPending = status === "pending" || booking.payment_status === "pending" || booking.payment_status === "submitted";
   const isRejected = status === "rejected";
   const isMissed = status === "missed";
   const isUsed = status === "used" || status === "boarded";
