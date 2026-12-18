@@ -150,9 +150,18 @@ export default function PaymentPage() {
   const handlePay = async () => {
     setError("");
     const cleanPhone = normalizePhone(phone);
-    if (!cleanPhone) { setError("Enter a valid Rwanda mobile number (e.g. 0788123456 or 250788123456)."); return; }
-    if (!editablePassengerName.trim()) { setError("Enter the passenger's full name."); return; }
-    if (!momoName.trim()) { setError("Enter the name registered on the MTN MoMo account."); return; }
+    if (!cleanPhone) {
+      setError("Enter a valid Rwanda mobile number (e.g. 0788123456 or 250788123456).");
+      return;
+    }
+    if (!editablePassengerName.trim()) {
+      setError("Enter the passenger's full name.");
+      return;
+    }
+    if (!momoName.trim()) {
+      setError("Enter the name registered on the MoMo account used to pay.");
+      return;
+    }
 
     setState("initiating");
     try {
@@ -166,45 +175,25 @@ export default function PaymentPage() {
           momoNumber: cleanPhone,
         },
       });
-      if (invokeError) throw new Error(invokeError.message || "Could not start MTN checkout.");
+      if (invokeError) throw new Error(invokeError.message || "Could not submit your payment for verification.");
       if (data?.error) throw new Error(data.error);
-      if (!data?.bookingId || !data?.guestToken) throw new Error("Checkout did not return secure ticket access.");
-      const ticketUrl = `/ticket/${encodeURIComponent(data.bookingId)}#access=${encodeURIComponent(data.guestToken)}`;
-      setReferenceId(data.paymentReference || data.bookingCode || "");
-      setState("awaiting_approval");
-      setVerificationPopup(true);
-
-      // Poll the server-side MTN status; never mark a ticket paid from the browser alone.
-      for (let attempt = 0; attempt < 12; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 2500));
-        const { data: statusData, error: statusError } = await supabase.functions.invoke("guest-checkout?action=status", {
-          body: { bookingId: data.bookingId, guestToken: data.guestToken },
-        });
-        if (statusError) continue;
-        if (statusData?.status === "success") {
-          setState("success");
-          setVerificationPopup(true);
-          setTimeout(() => router.push(ticketUrl), 1500);
-          return;
-        }
-        if (statusData?.status === "failed") {
-          setState("failed");
-          setVerificationPopup(false);
-          setError(statusData.message || "MTN did not confirm the payment. Your reservation has been released.");
-          return;
-        }
+      if (!data?.bookingId || !data?.guestToken || data?.paymentStatus !== "submitted") {
+        throw new Error("Your payment submission could not be confirmed. Please contact the branch before retrying.");
       }
 
-      // Keep the ticket link available while MTN finishes asynchronously; the ticket remains inactive until confirmed.
-      setVerificationPopup(false);
-      router.push(ticketUrl);
+      const ticketUrl = "/ticket/" + encodeURIComponent(data.bookingId) + "#access=" + encodeURIComponent(data.guestToken);
+      setReferenceId(data.bookingCode || "");
+      setState("success");
+      setVerificationPopup(true);
+      // The ticket page opens in a pending state and becomes valid only after
+      // the relevant branch agent verifies the MoMo payment.
+      setTimeout(() => router.push(ticketUrl), 1800);
     } catch (err) {
       setState("failed");
       setVerificationPopup(false);
-      setError(err instanceof Error ? err.message : "Checkout failed. Please try again.");
+      setError(err instanceof Error ? err.message : "Payment submission failed. Please try again.");
     }
   };
-
   return (
     <div className="bg-white min-h-screen font-sans pb-32">
 
@@ -293,13 +282,13 @@ export default function PaymentPage() {
               </div>
               <h3 className="text-[18px] font-black text-slate-900 mb-2">
                 {state === "success"
-                  ? (language === "RW" ? "Bika itike yawe" : "Save your e-ticket")
-                  : (language === "RW" ? "Emeza ubwishyu kuri telefoni yawe" : "Approve payment on your phone")}
+                  ? (language === "RW" ? "Ubwishyu bwoherejwe — butegereje kwemezwa" : "Payment submitted — awaiting verification")
+                  : (language === "RW" ? "Birimo koherezwa kugenzurwa" : "Submitting for verification")}
               </h3>
               <p className="text-[13px] text-slate-600 leading-relaxed mb-4">
                 {language === "RW"
-                  ? `Ubwishyu bwawe burimo kugenzurwa n'abakozi ba ${operatorName}. Tegereza gato.`
-                  : `Your payment is pending verification by ${operatorName} station agents. Please wait while your ticket enters verification.`}
+                  ? `Ubusabe bwawe bwoherejwe. Umukozi wa ${operatorName} ku ishami ry'urugendo azabanza kugenzura ubwishyu bwa MoMo mbere y'uko itike yemezwa.`
+                  : `Your payment has been submitted. An agent at the departure branch must verify the MoMo payment before your ticket becomes valid.`}
               </p>
               {state !== "success" && <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />}
             </motion.div>
@@ -594,7 +583,7 @@ export default function PaymentPage() {
         >
           {state === "idle" && (
             <>
-              {language === "RW" ? "Emeza ubwishyu" : "Confirm Payment"}
+              {language === "RW" ? "Nishyuye — ohereza kugenzurwa" : "I have paid — submit for verification"}
             </>
           )}
           {(state === "initiating" ||
