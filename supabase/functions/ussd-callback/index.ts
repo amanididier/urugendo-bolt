@@ -57,7 +57,7 @@ async function getUpcomingTrips(): Promise<Trip[]> {
   const { date, time } = kigaliNow();
   const { data, error } = await db.from("trips")
     .select("id,route_from,route_to,travel_date,departure_time,price,currency,total_seats,status,operator:operators(name)")
-    .eq("status", "scheduled").gte("travel_date", date)
+    .eq("status", "scheduled").eq("operator_id", "db4a09c6-8613-4d1d-8804-e38148c6e353").gte("travel_date", date)
     .order("travel_date", { ascending: true }).order("departure_time", { ascending: true }).limit(100);
   if (error) {
     console.error("USSD trip lookup failed:", error.message);
@@ -66,17 +66,28 @@ async function getUpcomingTrips(): Promise<Trip[]> {
   return (data ?? []).filter((trip: Trip) => isUpcoming(trip, date, time));
 }
 
-function groupRoutes(trips: Trip[]) {
-  const routes: Array<{ from: string; to: string }> = [];
-  const seen = new Set<string>();
-  for (const trip of trips) {
-    const key = `${trip.route_from.toLowerCase()}::${trip.route_to.toLowerCase()}`;
-    if (!seen.has(key)) {
-      seen.add(key);
-      routes.push({ from: trip.route_from, to: trip.route_to });
-    }
-  }
-  return routes;
+const ROUTES = [
+  { from: "Kigali", to: "Musanze", label: "KGL to MSZ", fare: 3821 },
+  { from: "Musanze", to: "Kigali", label: "MSZ to KGL", fare: 3821 },
+  { from: "Kigali", to: "Rubavu", label: "KGL to RBV", fare: 4200 },
+  { from: "Musanze", to: "Rubavu", label: "MSZ to RBV", fare: 3500 },
+];
+const DEPARTURE_TIMES = ["08:00", "09:00", "09:30", "10:00"];
+
+function selectedRoute(index: number) {
+  return Number.isInteger(index) && index >= 0 && index < ROUTES.length ? ROUTES[index] : null;
+}
+
+function routeTrips(trips: Trip[], routeIndex: number) {
+  const route = selectedRoute(routeIndex);
+  if (!route) return [];
+  return trips.filter((trip) =>
+    trip.route_from.toLowerCase() === route.from.toLowerCase() &&
+    trip.route_to.toLowerCase() === route.to.toLowerCase() &&
+    trip.operator?.name?.toLowerCase().includes("international")
+  ).sort((a, b) => String(a.departure_time).localeCompare(String(b.departure_time)))
+   .filter((trip) => DEPARTURE_TIMES.includes(String(trip.departure_time ?? "").slice(0, 5)))
+   .slice(0, 4);
 }
 
 async function checkTicket(reference: string) {
@@ -101,61 +112,45 @@ async function checkTicket(reference: string) {
 
 async function handleUssd(text: string): Promise<string> {
   const parts = text === "" ? [] : text.split("*").map((part) => part.trim());
-
-  if (parts.length === 0) return "CON Welcome to Urugendo\n1. Find trips\n2. Check ticket\n3. Help";
-
+  if (parts.length === 0) return "CON Welcome to International Express\n1. Find trips\n2. Check ticket\n3. Help";
   if (parts[0] === "1" && parts.length === 1) {
-    const routes = groupRoutes(await getUpcomingTrips()).slice(0, 5);
-    if (!routes.length) return "END No upcoming trips are available. Please try again later.";
-    return "CON Select route:\n" + routes.map((route, index) =>
-      `${index + 1}. ${short(route.from, 13)} to ${short(route.to, 13)}`).join("\n");
+    return "CON Select your route:\n" + ROUTES.map((route, index) => (index + 1) + ". " + route.label).join("\n");
   }
-
   if (parts[0] === "1" && parts.length === 2) {
     const routeIndex = Number(parts[1]) - 1;
-    if (!Number.isInteger(routeIndex) || routeIndex < 0 || routeIndex > 4) return "END Invalid route selection.";
-    const trips = await getUpcomingTrips();
-    const route = groupRoutes(trips).slice(0, 5)[routeIndex];
-    if (!route) return "END This route is no longer available.";
-    const routeTrips = trips.filter((trip) =>
-      trip.route_from.toLowerCase() === route.from.toLowerCase() &&
-      trip.route_to.toLowerCase() === route.to.toLowerCase()).slice(0, 4);
-    if (!routeTrips.length) return "END No upcoming departures for this route.";
-    return "CON Select departure:\n" + routeTrips.map((trip, index) =>
-      `${index + 1}. ${short(trip.departure_time, 5)} ${short(trip.operator?.name || "Agency", 9)} ${money(trip.price, trip.currency)}`).join("\n");
+    const route = selectedRoute(routeIndex);
+    if (!route) return "END Invalid route selection.";
+    const trips = routeTrips(await getUpcomingTrips(), routeIndex);
+    if (!trips.length) return "END No International Express departures are available for this route.";
+    return "CON " + route.label + " - Select departure:\n" + trips.map((trip, index) =>
+      (index + 1) + ". " + String(trip.departure_time).slice(0, 5) + " - " + money(route.fare, "RWF")).join("\n");
   }
-
   if (parts[0] === "1" && parts.length === 3) {
     const routeIndex = Number(parts[1]) - 1;
-    const tripIndex = Number(parts[2]) - 1;
-    if (!Number.isInteger(routeIndex) || routeIndex < 0 || routeIndex > 4 ||
-        !Number.isInteger(tripIndex) || tripIndex < 0 || tripIndex > 3) return "END Invalid departure selection.";
-    const trips = await getUpcomingTrips();
-    const route = groupRoutes(trips).slice(0, 5)[routeIndex];
-    if (!route) return "END This route is no longer available.";
-    const routeTrips = trips.filter((trip) =>
-      trip.route_from.toLowerCase() === route.from.toLowerCase() &&
-      trip.route_to.toLowerCase() === route.to.toLowerCase()).slice(0, 4);
-    const trip = routeTrips[tripIndex];
+    const departureIndex = Number(parts[2]) - 1;
+    const route = selectedRoute(routeIndex);
+    if (!route || !Number.isInteger(departureIndex) || departureIndex < 0 || departureIndex > 3) return "END Invalid departure selection.";
+    const trips = routeTrips(await getUpcomingTrips(), routeIndex);
+    const trip = trips[departureIndex];
     if (!trip) return "END This departure is no longer available.";
-
-    const { data: bookings, error } = await db.from("bookings")
-      .select("passenger_count").eq("trip_id", trip.id)
-      .not("status", "in", '("rejected","cancelled","expired","past")');
-    if (error) {
-      console.error("USSD availability check failed:", error.message);
-      return "END Could not check seat availability. Please try again.";
-    }
-    const reserved = (bookings ?? []).reduce((sum: number, booking: { passenger_count: number | null }) =>
-      sum + Math.max(1, Number(booking.passenger_count || 1)), 0);
-    const available = Math.max(0, Number(trip.total_seats || 0) - reserved);
-    return "END " + short(trip.route_from, 12) + " to " + short(trip.route_to, 12) +
-      "\n" + trip.travel_date + " " + short(trip.departure_time, 5) +
-      "\nFare: " + money(trip.price, trip.currency) +
-      "\nSeats available: " + available +
-      "\nBook via Urugendo app or agency.";
+    return "CON DEMO PAYMENT ONLY\n" + route.label + " at " + String(trip.departure_time).slice(0, 5) +
+      "\nFare: " + money(route.fare, "RWF") +
+      "\nEnter any 4-digit DEMO PIN to simulate confirmation.\nDo NOT enter your real MoMo PIN.";
   }
-
+  if (parts[0] === "1" && parts.length === 4) {
+    const routeIndex = Number(parts[1]) - 1;
+    const departureIndex = Number(parts[2]) - 1;
+    const demoPin = parts[3];
+    const route = selectedRoute(routeIndex);
+    if (!route || !/^\d{4}$/.test(demoPin)) return "END Enter a 4-digit demo PIN. No real PIN is required.";
+    const trips = routeTrips(await getUpcomingTrips(), routeIndex);
+    const trip = trips[departureIndex];
+    if (!trip) return "END This departure is no longer available.";
+    return "END DEMO BOOKING SUCCESSFUL\nInternational Express\n" + route.label +
+      "\nDeparture: " + String(trip.departure_time).slice(0, 5) +
+      "\nFare: " + money(route.fare, "RWF") +
+      "\nReference: INT-DEMO\nNo payment was collected. This is a test only.\nEnjoy your ride!";
+  }
   if (parts[0] === "2" && parts.length === 1) return "CON Enter your ticket reference:";
   if (parts[0] === "2" && parts.length === 2) {
     const booking = await checkTicket(parts[1]);
@@ -165,15 +160,13 @@ async function handleUssd(text: string): Promise<string> {
     return confirmed ? "END Ticket: CONFIRMED\nPayment: PAID" :
       "END Booking: " + short(booking.status, 14) + "\nPayment: " + short(booking.payment_status || "unknown", 14);
   }
-  if (parts[0] === "3" && parts.length === 1) {
-    return "END Urugendo helps you find trips and check ticket status. Contact your booking agency for assistance.";
-  }
+  if (parts[0] === "3" && parts.length === 1) return "END International Express booking help. Contact your nearest International Express office.";
   return "END Invalid selection. Please dial again.";
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
-  if (req.method === "GET") return ussd("Urugendo USSD callback is online.");
+  if (req.method === "GET") return ussd("International Express USSD callback is online.");
   if (req.method !== "POST") return ussd("END Method not allowed.", 405);
 
   try {
@@ -188,7 +181,7 @@ Deno.serve(async (req: Request) => {
     if (text.length > 240 || sessionId.length > 128 || serviceCode.length > 40) return ussd("END Invalid USSD request.");
     return ussd(await handleUssd(text));
   } catch (error) {
-    console.error("Urugendo USSD callback error:", error instanceof Error ? error.message : "Unknown error");
-    return ussd("END Urugendo is temporarily unavailable. Please try again.");
+    console.error("International Express USSD callback error:", error instanceof Error ? error.message : "Unknown error");
+    return ussd("END International Express is temporarily unavailable. Please try again.");
   }
 });
