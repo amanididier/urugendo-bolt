@@ -170,6 +170,7 @@ export default function AgencyDashboard() {
   const [emptySeats, setEmptySeats] = useState<Record<string, number>>({});
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
   const [approvingPaymentId, setApprovingPaymentId] = useState<string | null>(null);
+  const [approvedPaymentId, setApprovedPaymentId] = useState<string | null>(null);
   const [paymentApprovalFeedback, setPaymentApprovalFeedback] = useState<string | null>(null);
   const approvalToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -1092,6 +1093,8 @@ export default function AgencyDashboard() {
       // The API has already verified branch ownership and atomically changed
       // submitted -> verified/confirmed. Updating local state removes this row
       // from the pending list and lets the remaining rows animate upward.
+      setApprovedPaymentId(bookingId);
+      await new Promise((resolve) => setTimeout(resolve, 420));
       setBookings((prev) =>
         prev.map((b) =>
           b.id === bookingId
@@ -1122,6 +1125,7 @@ export default function AgencyDashboard() {
       approvalToastTimer.current = setTimeout(() => setPaymentApprovalFeedback(null), 4200);
     } finally {
       setApprovingPaymentId(null);
+      setApprovedPaymentId(null);
     }
   };
 
@@ -1306,88 +1310,53 @@ export default function AgencyDashboard() {
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-[22px] bg-white border border-slate-100 shadow-[0_8px_28px_rgba(15,23,42,0.045)]">
-            {pendingMoMoPayments.length === 0 ? (
-              <div className="px-5 py-8 text-center">
-                <div className="mx-auto mb-2 h-11 w-11 rounded-full bg-slate-50 flex items-center justify-center">
-                  <CheckCircle2 size={21} className="text-slate-300" />
-                </div>
-                <p className="text-[13px] font-semibold text-slate-700">No pending payments</p>
-                <p className="mt-1 text-[11px] text-slate-400">New submissions from {agentBranch} will appear here.</p>
-              </div>
-            ) : (
+          {pendingMoMoPayments.length === 0 ? (
+            <div className="py-7 text-center">
+              <p className="text-[13px] font-medium text-slate-500">No pending payments</p>
+              <p className="mt-1 text-[11px] text-slate-400">New submissions from {agentBranch} will appear here.</p>
+            </div>
+          ) : (
+            <div className="w-full">
               <AnimatePresence initial={false}>
                 {pendingMoMoPayments.map((booking, index) => (
                   <motion.div
                     key={booking.id}
                     layout
-                    initial={{ opacity: 0, y: 12, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -18, scale: 0.96, height: 0, marginTop: 0, marginBottom: 0 }}
-                    transition={{ layout: { type: "spring", stiffness: 520, damping: 42 }, opacity: { duration: 0.18 }, y: { type: "spring", stiffness: 420, damping: 32 } }}
-                    className={`flex items-center gap-3 px-4 py-[15px] ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-100" : ""}`}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, x: -12, height: 0, paddingTop: 0, paddingBottom: 0 }}
+                    transition={{ layout: { type: "spring", stiffness: 460, damping: 38 }, opacity: { duration: 0.16 } }}
+                    className={`flex items-center gap-3 py-[13px] ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-200/80" : ""}`}
                   >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900">{booking.passengerName}</p>
+                      <p className="mt-[3px] truncate text-[12px] leading-[16px] font-normal text-slate-400">{booking.momoNumber}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{booking.totalAmount.toLocaleString("en-RW")} {booking.currency}</p>
+                      <p className="mt-[3px] text-[12px] leading-[16px] font-normal text-slate-400 font-mono">{booking.tripShortcut}</p>
+                    </div>
                     <motion.button
                       type="button"
                       onClick={() => handleConfirmMoMoPayment(booking.id)}
-                      disabled={Boolean(approvingPaymentId)}
+                      disabled={Boolean(approvingPaymentId) || Boolean(approvedPaymentId)}
                       whileTap={{ scale: 0.88 }}
-                      whileHover={{ scale: approvingPaymentId ? 1 : 1.06 }}
                       aria-label={`Approve payment for ${booking.passengerName}`}
-                      className="relative h-[46px] w-[46px] shrink-0 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center disabled:opacity-60"
+                      className={`ml-1 h-[30px] w-[30px] shrink-0 rounded-full border flex items-center justify-center transition-colors duration-200 ${approvedPaymentId === booking.id ? "border-[#16A34A] bg-[#16A34A] text-white" : "border-[#202124] bg-transparent text-[#202124]"} disabled:opacity-70`}
                     >
                       {approvingPaymentId === booking.id ? (
-                        <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.85, ease: "linear" }}>
-                          <Loader2 size={22} strokeWidth={2.5} />
-                        </motion.span>
-                      ) : (
-                        <>
-                          <motion.span
-                            initial={false}
-                            animate={{ scale: 1, opacity: 1 }}
-                            whileTap={{ scale: 0.7 }}
-                            className="flex items-center justify-center"
-                          >
-                            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true">
-                              <motion.path
-                                d="M5 12.5 9.3 17 19 7"
-                                stroke="currentColor"
-                                strokeWidth="2.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                initial={{ pathLength: 0.15, opacity: 0.72 }}
-                                animate={{ pathLength: 1, opacity: 1 }}
-                                transition={{ duration: 0.55, ease: "easeOut" }}
-                              />
-                            </svg>
-                          </motion.span>
-                          <span className="absolute inset-0 rounded-full border border-emerald-300/70 animate-ping opacity-20 pointer-events-none" />
-                        </>
-                      )}
+                        <Loader2 size={15} strokeWidth={2.2} className="animate-spin" />
+                      ) : approvedPaymentId === booking.id ? (
+                        <motion.svg viewBox="0 0 20 20" width="17" height="17" fill="none" aria-hidden="true">
+                          <motion.path d="M4 10.5 8 14.2 16 5.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28, ease: "easeOut" }} />
+                        </motion.svg>
+                      ) : null}
                     </motion.button>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900">
-                        {booking.passengerName}
-                      </p>
-                      <p className="mt-[3px] truncate text-[12px] leading-[16px] font-normal text-slate-400">
-                        {booking.momoNumber}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 text-right pl-2">
-                      <p className="text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">
-                        {booking.totalAmount.toLocaleString("en-RW")} {booking.currency}
-                      </p>
-                      <p className="mt-[3px] text-[12px] leading-[16px] font-normal text-slate-400 font-mono">
-                        {booking.tripShortcut}
-                      </p>
-                    </div>
                   </motion.div>
                 ))}
               </AnimatePresence>
-            )}
-          </div>
+            </div>
+          )}
         </section>
       </div>
 
