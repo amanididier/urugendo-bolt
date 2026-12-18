@@ -78,6 +78,9 @@ interface PendingMoMoPayment {
   date: string;
   status: "pending" | "confirmed";
   shortCode: string;
+  totalAmount: number;
+  currency: string;
+  tripShortcut: string;
 }
 
 interface ManifestTrip {
@@ -166,6 +169,9 @@ export default function AgencyDashboard() {
 
   const [emptySeats, setEmptySeats] = useState<Record<string, number>>({});
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [approvingPaymentId, setApprovingPaymentId] = useState<string | null>(null);
+  const [paymentApprovalFeedback, setPaymentApprovalFeedback] = useState<string | null>(null);
+  const approvalToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Added states for real-time agent verification status checks & Apple-designed pending modals
   const [agentStatus, setAgentStatus] = useState<string>("approved");
@@ -836,29 +842,41 @@ export default function AgencyDashboard() {
     URL.revokeObjectURL(url);
   };
 
-  // Only payment submissions are shown in the approval queue. Unpaid drafts
-  // are not ready for an agent to approve.
+  // The queue is sourced only from this logged-in agent's departure branch.
+  // fetchBookingsByBranch and the realtime subscription are branch-scoped too;
+  // this extra FK check prevents a stale/mixed booking from appearing here.
   const pendingMoMoPayments: PendingMoMoPayment[] = bookings
-    .filter((booking) => booking.payment_status === "submitted" && booking.status !== "cancelled" && booking.status !== "rejected")
+    .filter((booking) =>
+      Boolean(agentBranchId) &&
+      booking.branchId === agentBranchId &&
+      booking.payment_status === "submitted" &&
+      booking.status !== "cancelled" &&
+      booking.status !== "rejected"
+    )
     .map((b) => {
       const tripObj = b.trip && typeof b.trip === "object" ? b.trip : null;
-      const createdDate = b.createdAt ? new Date(b.createdAt) : new Date();
+      const from = String(tripObj?.from || agentBranch || "Branch");
+      const to = String(tripObj?.to || "Destination");
+      const code = (place: string) => {
+        const normalized = place.trim().toLowerCase();
+        const known: Record<string, string> = {
+          musanze: "MSZ", kigali: "KGL", rubavu: "RUB",
+          huye: "HYE", nyagatare: "NYA", rusizi: "RSZ",
+          karere: "KRE", muhanga: "MHG", nyanza: "NYZ",
+        };
+        return known[normalized] || place.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "LOC";
+      };
 
       return {
         id: b.id,
-        momoName: b.momoName || b.momoAccountName || "MTN Subscriber",
-        momoNumber:
-          b.momoNumber || b.momoPhoneNumber || b.passengerPhone || "0780000000",
+        momoName: b.momoName || b.momoAccountName || "",
+        momoNumber: b.momoNumber || b.momoPhoneNumber || b.passengerPhone || "—",
         passengerName: b.passengerName || "Passenger",
-        tripRoute: tripObj
-          ? `${tripObj.from} → ${tripObj.to}`
-          : `${agentBranch} Route`,
-        date: createdDate.toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
+        tripRoute: `${from} → ${to}`,
+        tripShortcut: `${code(from)}–${code(to)}`,
+        totalAmount: Number(b.totalAmount || 0),
+        currency: String(tripObj?.currency || "RWF"),
+        date: b.createdAt || "",
         status: "pending",
         shortCode: b.shortCode || b.id.substring(0, 6).toUpperCase(),
       };
@@ -1049,53 +1067,62 @@ export default function AgencyDashboard() {
 
 
   const handleConfirmMoMoPayment = async (bookingId: string) => {
-    setVerifying(true);
-    // Batch 4: use the dedicated helper that writes both payment_status='verified'
-    // AND status='confirmed' in one DB round-trip. The passenger sees the
-    // "Confirmed ✓" badge and payment_status='verified' so the verification
-    // queue clears.
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const response = await fetch("/api/agency/verify-payment", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${session?.access_token || ""}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ bookingId }),
-    });
-    const success = response.ok;
-    if (success) {
+    if (approvingPaymentId) return;
+    setApprovingPaymentId(bookingId);
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Your agent session has expired. Please sign in again.");
+
+      const response = await fetch("/api/agency/verify-payment", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ bookingId }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result?.success !== true) {
+        throw new Error(result?.error || "Payment could not be verified. Please try again.");
+      }
+
+      const confirmedBooking = bookings.find((b) => b.id === bookingId);
+      // The API has already verified branch ownership and atomically changed
+      // submitted -> verified/confirmed. Updating local state removes this row
+      // from the pending list and lets the remaining rows animate upward.
       setBookings((prev) =>
         prev.map((b) =>
           b.id === bookingId
-            ? { ...b, status: "confirmed", payment_status: "verified" as any }
+            ? { ...b, status: "confirmed", payment_status: "verified" }
             : b,
         ),
       );
-      const confirmedBooking2 = bookings.find((b) => b.id === bookingId);
-      const { data: verifiedBooking } = await supabase
-        .from("bookings")
-        .select("user_id, payment_status, status")
-        .eq("id", bookingId)
-        .eq("payment_status", "verified")
-        .eq("status", "confirmed")
-        .maybeSingle();
-      if (verifiedBooking?.payment_status === "verified" && confirmedBooking2?.userId) {
-        const route2 = confirmedBooking2?.trip
-          ? `${(confirmedBooking2.trip as any)?.from || ""} → ${(confirmedBooking2.trip as any)?.to || ""}`
+
+      if (confirmedBooking?.userId) {
+        const route = confirmedBooking.trip
+          ? `${(confirmedBooking.trip as any)?.from || ""} → ${(confirmedBooking.trip as any)?.to || ""}`
           : "";
         await notifyUser({
-          userId: confirmedBooking2.userId,
+          userId: confirmedBooking.userId,
           title: "✅ Ticket Confirmed!",
-          message: `Your MoMo payment for ${route2} has been verified. Your ticket is ready!`,
+          message: `Your MoMo payment for ${route} has been verified. Your ticket is ready!`,
           type: "verification",
           actionUrl: `/ticket/${bookingId}`,
         });
       }
+
+      setPaymentApprovalFeedback("Payment approved · Ticket confirmed");
+      if (approvalToastTimer.current) clearTimeout(approvalToastTimer.current);
+      approvalToastTimer.current = setTimeout(() => setPaymentApprovalFeedback(null), 3200);
+    } catch (error) {
+      setPaymentApprovalFeedback(error instanceof Error ? error.message : "Payment approval failed.");
+      if (approvalToastTimer.current) clearTimeout(approvalToastTimer.current);
+      approvalToastTimer.current = setTimeout(() => setPaymentApprovalFeedback(null), 4200);
+    } finally {
+      setApprovingPaymentId(null);
     }
-    setVerifying(false);
   };
 
 
@@ -1271,35 +1298,115 @@ export default function AgencyDashboard() {
           </div>
         </div>
 
-        <section className="space-y-3 pb-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[17px] font-extrabold text-text-primary">Pending bookings</h3>
-            <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">{pendingMoMoPayments.length} awaiting approval</span>
+        <section className="pb-5">
+          <div className="flex items-center justify-between px-0.5 mb-3">
+            <h3 className="text-[17px] font-extrabold tracking-tight text-text-primary">Pending payments</h3>
+            <span className="text-[12px] font-semibold text-text-muted tabular-nums">
+              {pendingMoMoPayments.length > 0 ? `${pendingMoMoPayments.length} to review` : "View all"}
+            </span>
           </div>
-          {pendingMoMoPayments.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-border p-6 text-center text-[12px] text-text-muted">No payments waiting for approval.</div>
-          ) : (
-            <div className="space-y-2.5">
-              {pendingMoMoPayments.map((booking) => (
-                <div key={booking.id} className="bg-white rounded-2xl border border-amber-200 p-3.5 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-bold text-text-primary truncate">{booking.passengerName}</p>
-                      <p className="text-[11px] text-text-muted mt-0.5">{booking.tripRoute}</p>
-                      <p className="text-[10px] text-text-muted mt-1">{booking.momoName} · {booking.momoNumber}</p>
-                      <p className="text-[10px] font-mono font-bold text-amber-700 mt-1">{booking.shortCode} · {booking.date}</p>
-                    </div>
-                    <span className="shrink-0 text-[9px] font-extrabold uppercase tracking-wide rounded-full px-2 py-1 bg-amber-100 text-amber-800">Pending</span>
-                  </div>
-                  <button onClick={() => handleConfirmMoMoPayment(booking.id)} disabled={verifying} className="mt-3 w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-extrabold flex items-center justify-center gap-2 disabled:opacity-50">
-                    <CheckCircle size={15} /> Approve payment
-                  </button>
+
+          <div className="overflow-hidden rounded-[22px] bg-white border border-slate-100 shadow-[0_8px_28px_rgba(15,23,42,0.045)]">
+            {pendingMoMoPayments.length === 0 ? (
+              <div className="px-5 py-8 text-center">
+                <div className="mx-auto mb-2 h-11 w-11 rounded-full bg-slate-50 flex items-center justify-center">
+                  <CheckCircle2 size={21} className="text-slate-300" />
                 </div>
-              ))}
-            </div>
-          )}
+                <p className="text-[13px] font-semibold text-slate-700">No pending payments</p>
+                <p className="mt-1 text-[11px] text-slate-400">New submissions from {agentBranch} will appear here.</p>
+              </div>
+            ) : (
+              <AnimatePresence initial={false}>
+                {pendingMoMoPayments.map((booking, index) => (
+                  <motion.div
+                    key={booking.id}
+                    layout
+                    initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: -18, scale: 0.96, height: 0, marginTop: 0, marginBottom: 0 }}
+                    transition={{ layout: { type: "spring", stiffness: 520, damping: 42 }, opacity: { duration: 0.18 }, y: { type: "spring", stiffness: 420, damping: 32 } }}
+                    className={`flex items-center gap-3 px-4 py-[15px] ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-100" : ""}`}
+                  >
+                    <motion.button
+                      type="button"
+                      onClick={() => handleConfirmMoMoPayment(booking.id)}
+                      disabled={Boolean(approvingPaymentId)}
+                      whileTap={{ scale: 0.88 }}
+                      whileHover={{ scale: approvingPaymentId ? 1 : 1.06 }}
+                      aria-label={`Approve payment for ${booking.passengerName}`}
+                      className="relative h-[46px] w-[46px] shrink-0 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center disabled:opacity-60"
+                    >
+                      {approvingPaymentId === booking.id ? (
+                        <motion.span animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.85, ease: "linear" }}>
+                          <Loader2 size={22} strokeWidth={2.5} />
+                        </motion.span>
+                      ) : (
+                        <>
+                          <motion.span
+                            initial={false}
+                            animate={{ scale: 1, opacity: 1 }}
+                            whileTap={{ scale: 0.7 }}
+                            className="flex items-center justify-center"
+                          >
+                            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" aria-hidden="true">
+                              <motion.path
+                                d="M5 12.5 9.3 17 19 7"
+                                stroke="currentColor"
+                                strokeWidth="2.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                initial={{ pathLength: 0.15, opacity: 0.72 }}
+                                animate={{ pathLength: 1, opacity: 1 }}
+                                transition={{ duration: 0.55, ease: "easeOut" }}
+                              />
+                            </svg>
+                          </motion.span>
+                          <span className="absolute inset-0 rounded-full border border-emerald-300/70 animate-ping opacity-20 pointer-events-none" />
+                        </>
+                      )}
+                    </motion.button>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900">
+                        {booking.passengerName}
+                      </p>
+                      <p className="mt-[3px] truncate text-[12px] leading-[16px] font-normal text-slate-400">
+                        {booking.momoNumber}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0 text-right pl-2">
+                      <p className="text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">
+                        {booking.totalAmount.toLocaleString("en-RW")} {booking.currency}
+                      </p>
+                      <p className="mt-[3px] text-[12px] leading-[16px] font-normal text-slate-400 font-mono">
+                        {booking.tripShortcut}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            )}
+          </div>
         </section>
       </div>
+
+      <AnimatePresence>
+        {paymentApprovalFeedback && (
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ type: "spring", stiffness: 420, damping: 30 }}
+            className={`fixed bottom-[calc(env(safe-area-inset-bottom)+82px)] left-1/2 -translate-x-1/2 z-[120] flex items-center gap-2 rounded-full px-4 py-3 shadow-[0_10px_35px_rgba(15,23,42,0.18)] whitespace-nowrap ${paymentApprovalFeedback.startsWith("Payment approved") ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}
+            role="status"
+            aria-live="polite"
+          >
+            <CheckCircle2 size={18} strokeWidth={2.7} />
+            <span className="text-[12px] font-bold">{paymentApprovalFeedback}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {scannerOpen && (
         <div className="fixed inset-0 z-[100] bg-slate-950 text-white flex flex-col">
