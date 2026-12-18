@@ -50,7 +50,7 @@ function mapGuestBooking(row: any): Booking {
 const translations = {
   en: {
     eTicket: "E-Ticket",
-    bookingConfirmed: "Booking Confirmed",
+    bookingConfirmed: "Thank you for booking!",
     contactAgencyCard: "Contact Agency Support",
     verificationPending: "Verification Pending",
     verificationTimeoutNotice:
@@ -58,7 +58,7 @@ const translations = {
     paymentUnverified: "Payment Unverified",
     ticketMissed: "Trip Missed",
     ticketUsed: "Ticket Used",
-    passActive: "Your digital bus pass is active",
+    passActive: "Your payment is confirmed. Keep this ticket for boarding.",
     passMissed: "Departure time has passed",
     passUsed: "This ticket was verified & used",
     momoPending: "MoMo payment is being verified",
@@ -101,7 +101,7 @@ const translations = {
   },
   rw: {
     eTicket: "Ikarita Y'urugendo",
-    bookingConfirmed: "Urugendo Rwemejwe",
+    bookingConfirmed: "Murakoze kubika itike!",
     verificationPending: "Kugenzura Biracyakorwa",
     paymentUnverified: "Kwishyura Ntibyemejwe",
     contactAgencyCard: "Vugana n'Abakozi ba Agence",
@@ -109,7 +109,7 @@ const translations = {
       "Niba igikorwa cyo kugenzura gifashe iminota irenga 20, ushobora kuvugana na agence ukoresheje ubufasha buri hano hepfo.",
     ticketMissed: "Urugendo Rwagucitse",
     ticketUsed: "Itike Yakoreshejwe",
-    passActive: "Itike yawe ya bisi irakora",
+    passActive: "Ubwishyu bwawe bwemejwe. Bika iyi tike uzayerekane mbere yo gufata urugendo.",
     passMissed: "Igihe cyo guhaguruka cyarenze",
     passUsed: "Itike yagenzuwe kandi yarakoreshejwe",
     momoPending: "Ubwishyu bwa MoMo buracyasuzumwa",
