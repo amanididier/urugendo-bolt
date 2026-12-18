@@ -14,7 +14,6 @@ const passengerTabs: { path: string; icon: NavIconName; label: string }[] = [
 const agentTabs: { path: string; icon: NavIconName; label: string }[] = [
   { path: "/agency/dashboard", icon: "bus", label: "Dashboard" },
   { path: "/agency/schedule", icon: "calendar", label: "Schedule" },
-  { path: "/agency/reports", icon: "report", label: "Reports" },
   { path: "/agency/profile", icon: "settings", label: "Profile" },
 ];
 const driverTabs: { path: string; icon: NavIconName; label: string }[] = [
