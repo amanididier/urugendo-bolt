@@ -565,6 +565,7 @@ export default function PaymentPage() {
             state === "initiating" ||
             state === "awaiting_approval" ||
             state === "polling" ||
+            state === "success" ||
             !phone
           }
           className={`w-full h-14 rounded-2xl font-extrabold text-[15px] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg ${
