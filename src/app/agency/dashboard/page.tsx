@@ -1326,15 +1326,15 @@ export default function AgencyDashboard() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: -12, height: 0, paddingTop: 0, paddingBottom: 0 }}
                     transition={{ layout: { type: "spring", stiffness: 460, damping: 38 }, opacity: { duration: 0.16 } }}
-                    className={`flex items-center gap-3 py-[13px] ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-200/80" : ""}`}
+                    className={`grid grid-cols-[minmax(0,1fr)_minmax(104px,0.9fr)_30px] items-center gap-2.5 py-[13px] ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-200/80" : ""}`}
                   >
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0">
                       <p className="truncate text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900">{booking.passengerName}</p>
                       <p className="mt-[3px] truncate text-[12px] leading-[16px] font-normal text-slate-400">{booking.momoNumber}</p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{booking.totalAmount.toLocaleString("en-RW")} {booking.currency}</p>
-                      <p className="mt-[3px] text-[12px] leading-[16px] font-normal text-slate-400 font-mono">{booking.tripShortcut}</p>
+                    <div className="min-w-0 text-center">
+                      <p className="whitespace-nowrap text-[13px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{booking.totalAmount.toLocaleString("en-RW")} {booking.currency}</p>
+                      <p className="mt-[3px] text-[12px] leading-[16px] text-slate-400 font-mono">{booking.tripShortcut}</p>
                     </div>
                     <motion.button
                       type="button"
