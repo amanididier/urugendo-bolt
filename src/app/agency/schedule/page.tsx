@@ -99,6 +99,7 @@ function AgencyScheduleContent() {
   const [specificTrip, setSpecificTrip] = useState<Trip | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [showDeparted, setShowDeparted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -184,49 +185,81 @@ function AgencyScheduleContent() {
   // Strict branch isolation: resolve via SOURCE-OF-TRUTH branches table first
   const loadTrips = useCallback(async () => {
     setLoading(true);
-    let currentBranchId: string | null = null;
-    let ctxAgency: string | null = null;
-    let ctxBranchName: string | null = null;
+    setLoadError("");
     try {
+      let currentBranchId: string | null = null;
+      let ctxAgency: string | null = null;
+      let ctxBranchName: string | null = null;
+
       const ctx = await resolveAgentBranchContext();
-      if (ctx.matched) {
+      if (ctx.matched && ctx.branchId) {
         currentBranchId = ctx.branchId;
         ctxAgency = ctx.agencyName;
         ctxBranchName = ctx.branchName;
       }
+
+      // Use the cached FK only as a fallback; never fall back to a branch name
+      // or an unscoped trips query.
       if (!currentBranchId) {
-        const cached = localStorage.getItem("urugendo_branch_id");
-        if (cached) currentBranchId = cached;
+        currentBranchId = localStorage.getItem("urugendo_branch_id");
       }
       if (!currentBranchId) {
-        const em = localStorage.getItem("urugendo_agent_email") || localStorage.getItem("urugendo_user_email");
-        if (em) {
-          const { data: ar } = await supabase.from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
-          if ((ar as any)?.branch_id) currentBranchId = (ar as any).branch_id;
+        const email =
+          localStorage.getItem("urugendo_agent_email") ||
+          localStorage.getItem("urugendo_user_email");
+        if (email) {
+          const { data: agentRow, error: agentError } = await supabase
+            .from("agency_agents")
+            .select("branch_id")
+            .eq("email", email)
+            .maybeSingle();
+          if (agentError) throw agentError;
+          currentBranchId = agentRow?.branch_id || null;
         }
       }
-    } catch {}
-    // Align header labels with actual data branch (prevents Kigali header + Musanze trips)
-    if (ctxBranchName) setAgentBranch(ctxBranchName);
-    if (ctxAgency) setAgencyLabel(ctxAgency);
-    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
-    const [tripData, bookingData] = await Promise.all([
-      fetchTripsByDate(todayStr, currentBranchId || undefined),
-      currentBranchId ? fetchBookingsByBranch(currentBranchId) : Promise.resolve([] as Booking[]),
-    ]);
 
-    let branchTrips: Trip[];
-    if (currentBranchId) {
-      branchTrips = (tripData || []).filter((t: any) => t.origin_branch_id === currentBranchId || t.branch_id === currentBranchId);
-    } else {
-      branchTrips = [];
+      if (!currentBranchId) {
+        setTrips([]);
+        setBookings([]);
+        setLoadError("We couldn't identify your assigned branch. Please sign in again or ask your manager to check your branch assignment.");
+        return;
+      }
+
+      if (ctxBranchName) setAgentBranch(ctxBranchName);
+      if (ctxAgency) setAgencyLabel(ctxAgency);
+
+      const todayStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Kigali",
+      }).format(new Date());
+
+      const [tripData, bookingData] = await Promise.all([
+        fetchTripsByDate(todayStr, currentBranchId),
+        fetchBookingsByBranch(currentBranchId),
+      ]);
+
+      // Keep a final client-side FK guard as defence in depth.
+      const branchTrips = (tripData || []).filter(
+        (trip: any) =>
+          trip.origin_branch_id === currentBranchId ||
+          trip.branch_id === currentBranchId,
+      );
+
+      setTrips(branchTrips);
+      setBookings((bookingData as Booking[]) || []);
+    } catch (err) {
+      console.error("[agency schedule] Failed to load branch departures:", err);
+      setTrips([]);
+      setBookings([]);
+      setLoadError("We couldn't load this branch's departures. Please try again.");
+    } finally {
+      setLoading(false);
     }
+  }, []);
 
-    // Booking isolation: only verified passengers counted in schedule cards is enforced in api.ts via branch_id
-    setTrips(branchTrips);
-    setBookings((bookingData as Booking[]) || []);
-    setLoading(false);
-  }, [agentBranch]);
+  // The schedule loader was defined but never invoked on page entry.
+  useEffect(() => {
+    void loadTrips();
+  }, [loadTrips]);
 
   useEffect(() => {
     if (selectedTripId) {
@@ -662,6 +695,11 @@ function AgencyScheduleContent() {
             </div>
             {loading ? (
               <div className="py-10 text-center text-[13px] text-text-muted">Loading departures...</div>
+            ) : loadError ? (
+              <div className="py-8 text-center">
+                <p className="text-[13px] text-text-muted">{loadError}</p>
+                <button type="button" onClick={() => void loadTrips()} className="mt-3 text-[13px] font-bold text-primary">Try again</button>
+              </div>
             ) : (
               (() => {
                 const isDeparted = (trip: Trip) => ["departed", "arrived", "completed"].includes(String(trip.status || "").toLowerCase()) || hasTripDeparted((trip as any).travelDate || (trip as any).date, trip.departureTime);
