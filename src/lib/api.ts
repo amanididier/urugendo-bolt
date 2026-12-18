@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { agencySupabase } from "./supabase-agency";
+import { getCache, setCache } from "./cache";
 
 // Shared data helpers select the matching auth client by app surface.
 const getActiveSupabase = () => typeof window !== "undefined" && (window.location.pathname.startsWith("/agency") || window.location.pathname.startsWith("/manager")) ? agencySupabase : supabase;
