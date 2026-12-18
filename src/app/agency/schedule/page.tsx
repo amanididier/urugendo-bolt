@@ -17,6 +17,7 @@ import {
   Users,
   Check,
   AlertTriangle,
+  History,
 } from "lucide-react";
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/api";
 import type { Trip, Booking } from "@/lib/types";
 import { supabase } from "@/lib/supabase-agency";
+import { hasTripDeparted, isVerifiedDigitalBooking, bookingTripId } from "@/lib/manifestMath";
 
 interface BranchMomo {
   terminal: string;
@@ -98,6 +100,7 @@ function AgencyScheduleContent() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showDeparted, setShowDeparted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [agentBranch, setAgentBranch] = useState("Musanze");
@@ -629,225 +632,57 @@ function AgencyScheduleContent() {
                 </div>
               </div>
 
-              {bookings.filter(
-                (b) =>
-                  (typeof b.trip === "string" ? b.trip : b.trip?.id) ===
-                    activeTrip.id && b.status !== "cancelled",
-              ).length === 0 ? (
-                <div className="text-center py-6 text-text-muted text-[12px]">
-                  No Urugendo passengers have subscribed to this exact trip yet.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {bookings
-                    .filter(
-                      (b) =>
-                        (typeof b.trip === "string" ? b.trip : b.trip?.id) ===
-                          activeTrip.id && b.status !== "cancelled",
-                    )
-                    .sort((a, b) => {
-                      const aVerified = a.status === "boarded" ? 1 : 0;
-                      const bVerified = b.status === "boarded" ? 1 : 0;
-                      return aVerified - bVerified;
-                    })
-                    .map((booking) => {
-                      const isVerified = booking.status === "boarded";
-                      return (
-                        <div
-                          key={booking.id}
-                          className={`flex items-center justify-between px-3 py-2 rounded-xl border transition-all ${
-                            isVerified
-                              ? "bg-gray-50 border-gray-200 opacity-60"
-                              : "bg-surface-secondary border-border"
-                          }`}
-                        >
-                          <div className="flex items-center gap-3 overflow-hidden">
-                            <span className="font-mono font-black text-[14px] bg-primary/10 text-primary px-2.5 py-1 rounded-lg border border-primary/20 shrink-0">
-                              {booking.shortCode ||
-                                booking.id.substring(0, 6).toUpperCase()}
-                            </span>
-
-                            <div className="min-w-0">
-                              <div className="font-bold text-[13px] text-text-primary truncate flex items-center gap-2">
-                                <span className="truncate">
-                                  {booking.passengerName || "Passenger"}
-                                </span>
-                                <span className="text-[10px] font-mono bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200 font-extrabold shrink-0">
-                                  Seat{" "}
-                                  {booking.seatNumber || booking.seat || "N/A"}
-                                </span>
-                              </div>
-                              <div className="text-[10px] text-text-muted truncate mt-0.5">
-                                {booking.passengerPhone || "N/A"}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="shrink-0 ml-2">
-                            {isVerified ? (
-                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg flex items-center gap-1">
-                                <Check size={12} /> Verified
-                              </span>
-                            ) : (
-                              <motion.button
-                                whileTap={{ scale: 0.92 }}
-                                onClick={() => handleVerifyTicket(booking.id)}
-                                className="bg-primary hover:bg-primary/90 text-white font-extrabold text-[11px] px-3.5 py-1.5 rounded-xl shadow-2xs transition-all cursor-pointer flex items-center gap-1"
-                              >
-                                Verify
-                              </motion.button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                </div>
-              )}
+              {(() => {
+                const onlineBookings = bookings.filter((booking) => bookingTripId(booking) === activeTrip.id && isVerifiedDigitalBooking(booking)).sort((a, b) => (a.passengerName || "").localeCompare(b.passengerName || ""));
+                return onlineBookings.length === 0 ? (
+                  <div className="py-6 text-center text-[12px] text-text-muted">No online bookings for this departure yet.</div>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {onlineBookings.map((booking) => (
+                      <div key={booking.id} className="flex min-h-[52px] items-center justify-between gap-4 py-3">
+                        <span className="min-w-0 truncate text-[13px] font-semibold text-slate-900">{booking.passengerName || "Passenger"}</span>
+                        <span className="shrink-0 font-mono text-[12px] font-bold tracking-wide text-slate-700">{booking.shortCode || booking.id.substring(0, 6).toUpperCase()}</span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         ) : (
           <>
-            <button
-              onClick={() => setShowForm(true)}
-              className="w-full bg-primary text-white rounded-2xl py-3.5 flex items-center justify-center gap-2 font-bold shadow-sm hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer text-[14px]"
-            >
-              <Plus size={20} />
-              Add New Departure
-            </button>
-
+            <div className="flex items-center gap-3">
+              <button onClick={() => setShowForm(true)} className="flex-1 min-w-0 bg-primary text-white rounded-xl py-3 flex items-center justify-center gap-2 font-bold active:scale-[0.99] transition-all cursor-pointer text-[13px]">
+                <Plus size={17} />
+                Add departure
+              </button>
+              <button type="button" onClick={() => setShowDeparted((value) => !value)} aria-pressed={showDeparted} className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-colors ${showDeparted ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`} aria-label={showDeparted ? "Hide departed buses" : "Show departed buses"} title="Recent departures">
+                <History size={19} />
+              </button>
+            </div>
             {loading ? (
-              <div className="text-center py-12 text-text-muted text-[13px]">
-                Loading scheduled departures...
-              </div>
-            ) : trips.length === 0 ? (
-              <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-border p-6 shadow-sm">
-                <Bus className="mx-auto text-slate-300 mb-2" size={36} />
-                <p className="text-[14px] font-semibold text-text-primary">
-                  No departures scheduled
-                </p>
-                <p className="text-[12px] text-text-muted mt-1">
-                  Tap &quot;Add New Departure&quot; to dispatch a bus on a
-                  route.
-                </p>
-              </div>
+              <div className="py-10 text-center text-[13px] text-text-muted">Loading departures...</div>
             ) : (
-              <div className="space-y-3">
-                {trips.map((trip) => {
-                  const vBookings = bookings.filter(
-                    (b) =>
-                      (typeof b.trip === "string" ? b.trip : b.trip?.id) === trip.id &&
-                      (b.status === "confirmed" || (b as any).payment_status === "verified" || b.status === "boarded"),
-                  );
-                  const urugendoPassengersCount = vBookings.length;
-                  const allVerified =
-                    urugendoPassengersCount > 0 &&
-                    vBookings.every((b) => b.status === "boarded");
-
-                  return (
-                    <div
-                      key={trip.id}
-                      onClick={() =>
-                        router.push(`/agency/schedule?tripId=${trip.id}`)
-                      }
-                      className="bg-white rounded-2xl border border-border p-4 shadow-sm space-y-3 cursor-pointer hover:border-primary transition-all relative overflow-hidden"
-                    >
-                      <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
-                        <div className="flex items-center min-w-0 gap-2">
-                          <MapPin size={14} className="text-primary shrink-0" />
-                          <span className="text-[13px] font-black text-text-primary whitespace-nowrap truncate">
-                            {trip.from} → {trip.to}
-                          </span>
-                          {trip.busType && (
-                            <span className="text-[9px] font-extrabold uppercase tracking-wider bg-gray-100 text-slate-600 px-2 py-0.5 rounded-md border border-gray-200 shrink-0">
-                              {trip.busType}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div
-                            className={`w-3.5 h-3.5 rounded-full ${
-                              allVerified
-                                ? "bg-emerald-500"
-                                : "bg-orange-500 animate-pulse"
-                            }`}
-                            title={
-                              allVerified
-                                ? "All passengers verified"
-                                : "Bus not yet fully verified for users"
-                            }
-                          />
-                          <span
-                            className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border uppercase ${getStatusColor(
-                              trip.status || "scheduled",
-                            )}`}
-                          >
-                            {trip.status || "scheduled"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-[12px] text-text-muted bg-surface-secondary p-3 rounded-xl border border-gray-100">
-                        <div className="flex items-center gap-1.5">
-                          <Clock size={14} className="text-primary shrink-0" />
-                          <span className="font-semibold text-text-primary">
-                            {trip.departureTime}
-                            {trip.arrivalTime ? ` - ${trip.arrivalTime}` : ""}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Bus size={14} className="text-slate-400 shrink-0" />
-                          <span className="font-mono font-bold text-text-primary">
-                            {trip.plateNumber || "N/A"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Armchair
-                            size={14}
-                            className="text-slate-400 shrink-0"
-                          />
-                          <span>{trip.totalSeats} capacity</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Users size={14} className="text-primary shrink-0" />
-                          <span className="font-extrabold text-primary">
-                            {urugendoPassengersCount} Urugendo Passenger
-                            {urugendoPassengersCount === 1 ? "" : "s"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                              allVerified
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-orange-50 text-orange-700"
-                            }`}
-                          >
-                            {allVerified
-                              ? "✓ Verified for departure"
-                              : "⚠️ Pending full verification"}
-                          </span>
-                        </div>
-
-                        {trip.status !== "delayed" &&
-                          trip.status !== "departed" &&
-                          trip.status !== "arrived" && (
-                            <motion.button
-                              whileTap={{ scale: 0.95 }}
-                              onClick={(e) => handleOpenDelayModal(trip, e)}
-                              className="text-[11px] font-bold text-orange-700 bg-gradient-to-r from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 px-3.5 py-1.5 rounded-xl border border-orange-200 transition-all cursor-pointer shadow-2xs flex items-center gap-1.5"
-                            >
-                              <AlertTriangle size={13} />
-                              Mark as Delayed
-                            </motion.button>
-                          )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              (() => {
+                const isDeparted = (trip: Trip) => ["departed", "arrived", "completed"].includes(String(trip.status || "").toLowerCase()) || hasTripDeparted((trip as any).travelDate || (trip as any).date, trip.departureTime);
+                const upcomingTrips = trips.filter((trip) => !isDeparted(trip));
+                const departedTrips = trips.filter(isDeparted);
+                const renderRows = (items: Trip[]) => items.map((trip) => (
+                  <button key={trip.id} type="button" onClick={() => router.push(`/agency/schedule?tripId=${trip.id}`)} className="flex w-full items-center justify-between gap-4 border-b border-slate-100 py-4 text-left active:bg-slate-50">
+                    <span className="min-w-0 truncate text-[14px] font-bold tracking-[-0.02em] text-slate-950">{trip.from} - {trip.to}</span>
+                    <span className="shrink-0 text-[14px] font-bold tabular-nums text-slate-950">{(() => { const raw = String(trip.departureTime || "").trim(); if (/AM|PM/i.test(raw)) return raw.toUpperCase(); const match = raw.match(/^(\d{1,2}):(\d{2})/); if (!match) return raw; const hour = Number(match[1]); return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? "PM" : "AM"}`; })()}</span>
+                  </button>
+                ));
+                return (
+                  <div className="space-y-5">
+                    <section>
+                      <h2 className="mb-1 text-[15px] font-extrabold text-slate-950">Scheduled</h2>
+                      {upcomingTrips.length ? renderRows(upcomingTrips) : <p className="py-6 text-[12px] text-slate-500">No upcoming departures scheduled.</p>}
+                    </section>
+                    {showDeparted && <section><h2 className="mb-1 text-[15px] font-extrabold text-slate-950">Departed</h2>{departedTrips.length ? renderRows(departedTrips) : <p className="py-5 text-[12px] text-slate-500">No departed buses in today&apos;s schedule.</p>}</section>}
+                  </div>
+                );
+              })()
             )}
           </>
         )}
