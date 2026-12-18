@@ -79,61 +79,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This booking has already been verified or is no longer awaiting verification." }, { status: 409 });
     }
 
-    // Agent verification is the normal ticket-confirmation path. Send the SMS here.
+    // Use the Supabase Edge Function so the Africa's Talking credentials stay in Supabase,
+    // where the user has already configured them. Only this server route can invoke this action.
     let confirmationSmsStatus = "pending";
     let confirmationSmsError: string | undefined;
     try {
-      const { data: confirmedBooking, error: bookingLoadError } = await admin
-        .from("bookings")
-        .select("id, booking_code, short_code, passenger_name, passenger_phone, passenger_count, total_amount, fare_amount, confirmation_sms_status, trip:trips(route_from, route_to, travel_date, date, departure_time, currency, operator:operators(name))")
-        .eq("id", bookingId)
-        .maybeSingle();
-      if (bookingLoadError || !confirmedBooking) throw new Error("Could not load the confirmed ticket details.");
-
-      const username = process.env.AFRICASTALKING_USERNAME;
-      const apiKey = process.env.AFRICASTALKING_API_KEY;
-      const baseUrl = (process.env.AFRICASTALKING_BASE_URL || "https://api.sandbox.africastalking.com").replace(/\\/$/, "");
-      const senderId = process.env.AFRICASTALKING_SENDER_ID;
-      if (!username || !apiKey) throw new Error("Africa's Talking credentials are not configured on the application server.");
-
-      const claim = await admin.from("bookings").update({
-        confirmation_sms_status: "sending",
-        confirmation_sms_error: null,
-      }).eq("id", bookingId)
-        .or("confirmation_sms_status.is.null,confirmation_sms_status.eq.failed")
-        .select("id").maybeSingle();
-
-      if (claim.error) throw new Error("Could not reserve the confirmation SMS send.");
-      if (claim.data) {
-        const trip: any = confirmedBooking.trip || {};
-        const agency = trip.operator?.name || "Fasta";
-        const ticketCode = confirmedBooking.booking_code || confirmedBooking.short_code || bookingId;
-        const message = `${String(agency).toUpperCase()} - TICKET CONFIRMED\\nThank you for travelling with ${agency}!\\nTicket: ${ticketCode}.\\nPassenger: ${confirmedBooking.passenger_name || "Passenger"}.\\nRoute: ${trip.route_from || ""} to ${trip.route_to || ""}.\\nDate: ${trip.travel_date || trip.date || ""}.\\nDeparture: ${String(trip.departure_time || "").slice(0, 5)}.\\nPassengers: ${confirmedBooking.passenger_count || 1}.\\nAmount paid: ${confirmedBooking.total_amount ?? confirmedBooking.fare_amount ?? 0} ${trip.currency || "RWF"}.\\nPlease arrive early and keep this message for boarding. Enjoy your ride!`;
-        const form = new URLSearchParams({ username, to: confirmedBooking.passenger_phone, message });
-        if (senderId) form.set("from", senderId);
-        const smsResponse = await fetch(`${baseUrl}/version1/messaging`, {
-          method: "POST",
-          headers: { apiKey, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-          body: form.toString(),
-        });
-        const responseText = await smsResponse.text();
-        if (!smsResponse.ok) throw new Error(`Africa's Talking SMS failed (${smsResponse.status}): ${responseText.slice(0, 300)}`);
-        await admin.from("bookings").update({
-          confirmation_sms_status: "sent",
-          confirmation_sms_sent_at: new Date().toISOString(),
-          confirmation_sms_error: null,
-        }).eq("id", bookingId);
-        confirmationSmsStatus = "sent";
-      } else {
-        confirmationSmsStatus = confirmedBooking.confirmation_sms_status || "sending";
-      }
+      const smsResponse = await fetch(`${supabaseUrl}/functions/v1/guest-checkout?action=agent-confirmed-sms`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${serviceRoleKey}`,
+          apikey: serviceRoleKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ bookingId }),
+      });
+      const smsResult = await smsResponse.json();
+      if (!smsResponse.ok) throw new Error(smsResult?.error || "Could not send the ticket confirmation SMS.");
+      confirmationSmsStatus = smsResult?.confirmationSmsStatus || "pending";
+      if (smsResult?.confirmationSmsError) confirmationSmsError = smsResult.confirmationSmsError;
     } catch (smsError: any) {
       confirmationSmsStatus = "failed";
       confirmationSmsError = String(smsError?.message || "SMS delivery failed").slice(0, 500);
-      await admin.from("bookings").update({
-        confirmation_sms_status: "failed",
-        confirmation_sms_error: confirmationSmsError,
-      }).eq("id", bookingId);
       console.error("Agent-confirmed ticket SMS failed:", confirmationSmsError);
     }
 
