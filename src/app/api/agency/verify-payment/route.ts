@@ -17,6 +17,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (!supabaseUrl || !publishableKey || !serviceRoleKey) {
+      console.error("Agent verification server configuration is incomplete.");
+      return NextResponse.json({ error: "Payment verification is temporarily unavailable. Please contact support." }, { status: 503 });
+    }
+
     const authClient = createClient(supabaseUrl, publishableKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -31,11 +36,6 @@ export async function POST(request: Request) {
     const { bookingId } = await request.json();
     if (typeof bookingId !== "string" || !bookingId.trim()) {
       return NextResponse.json({ error: "bookingId is required" }, { status: 400 });
-    }
-
-    if (!supabaseUrl || !publishableKey || !serviceRoleKey) {
-      console.error("Agent verification server configuration is incomplete.");
-      return NextResponse.json({ error: "Payment verification is temporarily unavailable. Please contact support." }, { status: 503 });
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
