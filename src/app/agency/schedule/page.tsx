@@ -530,141 +530,48 @@ function AgencyScheduleContent() {
             <ArrowLeft size={20} />
           </motion.button>
         </div>
-        <div className="flex items-center gap-2 text-white/80 text-[12px] font-semibold mb-1">
-          <Building size={14} /> {agencyLabel || "Bus Operator"} • {agentBranch} Branch
-        </div>
-        <h1 className="text-[22px] font-extrabold text-white tracking-tight">
-          {activeTrip
-            ? `Trip Details: ${activeTrip.from} → ${activeTrip.to}`
-            : "Schedule & Dispatch Engine"}
-        </h1>
-        <p className="text-[12px] text-white/80 mt-0.5">
-          {activeTrip
-            ? `Bus ${activeTrip.plateNumber || "N/A"} • ${activeTrip.departureTime}`
-            : "Dispatch route departures and set trip availability"}
-        </p>
+        {activeTrip ? (
+          <div className="mt-1">
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="min-w-0 truncate text-[19px] font-extrabold tracking-tight text-white">
+                {activeTrip.from} → {activeTrip.to}
+              </h1>
+              <span className="shrink-0 text-[15px] font-bold tabular-nums text-white">
+                {activeTrip.departureTime}
+              </span>
+            </div>
+            <div className="mt-2 flex items-center gap-2 text-[12px] font-semibold text-white/90">
+              <Bus size={14} className="shrink-0" />
+              <span>{activeTrip.plateNumber || "N/A"}</span>
+            </div>
+            <p className="mt-1 text-[11px] font-medium text-white/75">
+              {agentBranch} Branch
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 text-white/80 text-[12px] font-semibold mb-1">
+              <Building size={14} /> {agencyLabel || "Bus Operator"} • {agentBranch} Branch
+            </div>
+            <h1 className="text-[22px] font-extrabold text-white tracking-tight">
+              Schedule & Dispatch Engine
+            </h1>
+            <p className="text-[12px] text-white/80 mt-0.5">
+              Dispatch route departures and set trip availability
+            </p>
+          </>
+        )}
       </div>
 
       <div className="px-4 mt-5 space-y-4">
         {activeTrip ? (
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-border p-4 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <MapPin size={16} className="text-primary" />
-                  <span className="text-[15px] font-black text-text-primary">
-                    {activeTrip.from} → {activeTrip.to}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {(() => {
-                    const tripBookings = bookings.filter(
-                      (b) =>
-                        (typeof b.trip === "string" ? b.trip : b.trip?.id) ===
-                          activeTrip.id && b.status !== "cancelled",
-                    );
-                    const allVerified =
-                      tripBookings.length > 0 &&
-                      tripBookings.every((b) => b.status === "boarded");
-                    return (
-                      <div
-                        className={`w-3.5 h-3.5 rounded-full ${
-                          allVerified
-                            ? "bg-emerald-500"
-                            : "bg-orange-500 animate-pulse"
-                        }`}
-                        title={
-                          allVerified
-                            ? "All passengers verified"
-                            : "Bus/Passengers not yet fully verified"
-                        }
-                      />
-                    );
-                  })()}
-                  <span
-                    className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border uppercase ${getStatusColor(
-                      activeTrip.status || "scheduled",
-                    )}`}
-                  >
-                    {activeTrip.status || "scheduled"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-[12px] text-text-muted bg-surface-secondary p-3 rounded-xl border border-gray-100">
-                <div className="flex items-center gap-1.5">
-                  <Clock size={14} className="text-primary shrink-0" />
-                  <span className="font-semibold text-text-primary">
-                    {activeTrip.departureTime}
-                    {activeTrip.arrivalTime
-                      ? ` - ${activeTrip.arrivalTime}`
-                      : ""}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Bus size={14} className="text-slate-400 shrink-0" />
-                  <span className="font-mono font-bold text-text-primary">
-                    {activeTrip.plateNumber || "N/A"}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Armchair size={14} className="text-slate-400 shrink-0" />
-                  <span>{activeTrip.totalSeats} capacity</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <DollarSign size={14} className="text-emerald-600 shrink-0" />
-                  <span className="font-extrabold text-emerald-700">
-                    {activeTrip.price
-                      ? `${activeTrip.price.toLocaleString()} RWF`
-                      : "N/A"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
             <div className="space-y-1">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <h3 className="text-[14px] font-extrabold text-text-primary flex items-center gap-2">
                   <Users size={16} className="text-primary" />
                   Online bookings
                 </h3>
-                <div className="flex items-center gap-2">
-                  {(() => {
-                    const count = bookings.filter(
-                      (b) =>
-                        (typeof b.trip === "string" ? b.trip : b.trip?.id) ===
-                          activeTrip.id && b.status !== "cancelled",
-                    ).length;
-                    const allVerified =
-                      count > 0 &&
-                      bookings
-                        .filter(
-                          (b) =>
-                            (typeof b.trip === "string"
-                              ? b.trip
-                              : b.trip?.id) === activeTrip.id &&
-                            b.status !== "cancelled",
-                        )
-                        .every((b) => b.status === "boarded");
-
-                    return (
-                      <div className="flex items-center gap-1.5 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            allVerified
-                              ? "bg-emerald-500"
-                              : "bg-orange-500 animate-pulse"
-                          }`}
-                        />
-                        <span className="text-[11px] font-bold text-orange-900">
-                          {count} Urugendo Passenger{count === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
               {(() => {
                 const onlineBookings = bookings.filter((booking) => bookingTripId(booking) === activeTrip.id && isVerifiedDigitalBooking(booking)).sort((a, b) => (a.passengerName || "").localeCompare(b.passengerName || ""));
                 return onlineBookings.length === 0 ? (
