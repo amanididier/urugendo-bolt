@@ -28,7 +28,7 @@ Deno.serve(async (req: Request) => {
     if (action === "ticket") return await getGuestTicket(body);
     if (action === "status") return await getGuestPaymentStatus(body);
     if (action !== "initiate") return json({ error: "Unknown checkout action." }, 400);
-    return await initiateGuestCheckout(body);
+    return await initiateGuestCheckout(body, req);
   } catch (error: any) {
     console.error("guest-checkout error:", error?.message || error);
     return json({ error: error?.message || "Guest checkout failed." }, 500);
@@ -100,7 +100,7 @@ async function listPublicTrips(body: any) {
   })) });
 }
 
-async function initiateGuestCheckout(body: any) {
+async function initiateGuestCheckout(body: any, req: Request) {
   const passengerName = String(body.passengerName || "").trim();
   const passengerPhone = normalizePhone(body.passengerPhone);
   const momoName = String(body.momoName || "").trim();
