@@ -330,12 +330,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!saved) return;
       const parsed = JSON.parse(saved) as Partial<SearchState>;
       if (parsed && typeof parsed === "object") {
+        const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
         setSearchState((prev) => ({
           ...prev,
           ...parsed,
           from: typeof parsed.from === "string" ? parsed.from : prev.from,
           to: typeof parsed.to === "string" ? parsed.to : prev.to,
-          date: typeof parsed.date === "string" && parsed.date ? parsed.date : prev.date,
+          // A saved search must not keep yesterday's date after midnight in Rwanda.
+          date: typeof parsed.date === "string" && parsed.date >= todayStr ? parsed.date : todayStr,
           passengers: Number.isFinite(parsed.passengers) && Number(parsed.passengers) > 0 ? Number(parsed.passengers) : prev.passengers,
         }));
       }
