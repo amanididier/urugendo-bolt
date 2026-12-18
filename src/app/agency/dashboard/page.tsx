@@ -404,10 +404,9 @@ export default function AgencyDashboard() {
   // Live realtime: bookings + trips for this branch (no refresh needed)
   useEffect(() => {
     if (!agentBranchId) return;
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { supabase: sb } = require("@/lib/supabase") as {
-      supabase: typeof supabase;
-    };
+    // Use the agency-authenticated client so Realtime receives the same
+    // persisted agent session and RLS permissions as the dashboard queries.
+    const sb = supabase;
     const chBookings = sb
       .channel(`agency-bookings-${agentBranchId}`)
       .on(
@@ -474,7 +473,15 @@ export default function AgencyDashboard() {
           scheduleRevenueRefresh(agentBranchId);
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Reconcile once the socket is live; this closes the gap between the
+        // initial dashboard fetch and Realtime subscription establishment.
+        if (status === "SUBSCRIBED") {
+          void fetchBookingsByBranch(agentBranchId).then((latest) => {
+            setBookings((latest as ExtendedBooking[]) || []);
+          });
+        }
+      });
     const chTrips = sb
       .channel(`agency-trips-${agentBranchId}`)
       .on(
