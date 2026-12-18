@@ -1271,29 +1271,6 @@ export default function AgencyDashboard() {
           </div>
         </div>
 
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[17px] font-extrabold text-text-primary">Bookings</h3>
-            <span className="text-[11px] font-semibold text-text-muted">{bookings.filter((booking) => isVerifiedDigitalBooking(booking)).length} confirmed</span>
-          </div>
-          {bookings.filter((booking) => isVerifiedDigitalBooking(booking)).length === 0 ? (
-            <div className="bg-white rounded-2xl border border-border p-6 text-center text-[12px] text-text-muted">No confirmed online bookings yet.</div>
-          ) : (
-            <div className="space-y-2">
-              {bookings.filter((booking) => isVerifiedDigitalBooking(booking)).slice(0, 30).map((booking) => (
-                <div key={booking.id} className="bg-white rounded-2xl border border-border p-3.5 shadow-sm flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-text-primary truncate">{booking.passengerName || "Passenger"}</p>
-                    <p className="text-[11px] text-text-muted truncate">{booking.trip?.from || agentBranch} → {booking.trip?.to || "Destination"} · Seat {booking.seatNumber || booking.seat || "—"}</p>
-                    <p className="text-[10px] font-mono font-bold text-emerald-700 mt-1">{booking.shortCode || booking.id.slice(0, 6).toUpperCase()}</p>
-                  </div>
-                  <span className={`shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${booking.status === "boarded" ? "bg-slate-100 text-slate-800" : "bg-emerald-50 text-emerald-700"}`}>{booking.status === "boarded" ? "Used" : "Confirmed"}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
         <section className="space-y-3 pb-4">
           <div className="flex items-center justify-between">
             <h3 className="text-[17px] font-extrabold text-text-primary">Pending bookings</h3>
