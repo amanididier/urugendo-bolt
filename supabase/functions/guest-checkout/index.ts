@@ -153,7 +153,7 @@ async function initiateGuestCheckout(body: any, req: Request) {
   const { count: recentCount, error: rateError } = await supabase.from("bookings")
     .select("id", { count: "exact", head: true })
     .eq("passenger_phone", passengerPhone)
-    .eq("payment_status", "pending")
+    .in("payment_status", ["pending", "submitted"])
     .gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString());
   if (!rateError && (recentCount || 0) >= 3) return json({ error: "Too many pending bookings for this number. Check your previous request or try again in 15 minutes." }, 429);
 
@@ -188,58 +188,33 @@ async function initiateGuestCheckout(body: any, req: Request) {
   });
   if (bookingError || !booking) return json({ error: bookingError?.message || "Could not reserve seats for this trip." }, bookingError?.code === "P0001" ? 409 : 400);
   const saved = Array.isArray(booking) ? booking[0] : booking;
-  const referenceId = crypto.randomUUID();
-  // MTN sandbox accepts EUR only. A €1 sandbox test request is not the RWF fare.
-  const amount = TARGET_ENV === "sandbox" ? "1" : String(Number(saved.total_amount));
-  const currency = TARGET_ENV === "sandbox" ? "EUR" : "RWF";
-  // Persist the reference before calling MTN so an accepted request can never become untrackable.
-  const { error: paymentError } = await supabase.from("payments").insert({
-    booking_id: saved.id, provider: "mtn", phone_number: momoNumber,
-    amount: Number(saved.total_amount), currency: "RWF",
-    provider_reference: referenceId, status: "pending",
-  });
-  if (paymentError) {
-    await supabase.from("bookings").update({ status: "rejected", payment_status: "failed" }).eq("id", saved.id);
-    return json({ error: "Could not create secure payment tracking. No payment request was sent." }, 500);
+  // The passenger has paid the branch directly and is only submitting the claim.
+  // The booking remains pending until an agent at the departure branch verifies it.
+  const { data: submittedBooking, error: submitError } = await supabase.from("bookings")
+    .update({ status: "pending", payment_status: "submitted" })
+    .eq("id", saved.id)
+    .eq("payment_status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (submitError || !submittedBooking) {
+    await supabase.from("bookings")
+      .update({ status: "rejected", payment_status: "failed" })
+      .eq("id", saved.id)
+      .eq("payment_status", "pending");
+    return json({ error: "Your payment submission could not be recorded. Please contact the branch before trying again." }, 500);
   }
-  try {
-    const token = await mtnAccessToken();
-    const response = await fetch(`${MTN_BASE}/collection/v1_0/requesttopay`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "X-Reference-Id": referenceId,
-        "X-Target-Environment": TARGET_ENV,
-        "Ocp-Apim-Subscription-Key": SUBSCRIPTION_KEY!,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        amount, currency, externalId: saved.id,
-        payer: { partyIdType: "MSISDN", partyId: momoNumber },
-        payerMessage: "Urugendo bus ticket",
-        payeeNote: "Urugendo guest booking",
-      }),
-    });
-    if (!response.ok && response.status !== 202) {
-      const detail = await response.text();
-      await supabase.from("payments").update({ status: "failed" }).eq("provider_reference", referenceId);
-      await supabase.from("bookings").update({ status: "rejected", payment_status: "failed" }).eq("id", saved.id);
-      return json({ error: `MTN payment request failed (${response.status}): ${detail}` }, 502);
-    }
-    return json({
-      bookingId: saved.id, bookingCode: saved.booking_code, guestToken,
-      paymentReference: referenceId, paymentStatus: "pending",
-      totalAmount: Number(saved.total_amount),
-      message: TARGET_ENV === "sandbox"
-        ? "Sandbox simulation started. No real money moves and no real MoMo PIN prompt is sent; the test status will update automatically."
-        : "Approve the MTN MoMo prompt on your phone. Urugendo never asks for or stores your PIN.",
-    }, 202);
-  } catch (error: any) {
-    await supabase.from("payments").update({ status: "failed" }).eq("provider_reference", referenceId);
-    await supabase.from("bookings").update({ status: "rejected", payment_status: "failed" }).eq("id", saved.id);
-    return json({ error: error?.message || "Could not start MTN payment." }, 502);
-  }
+
+  return json({
+    bookingId: saved.id,
+    bookingCode: saved.booking_code,
+    guestToken,
+    paymentStatus: "submitted",
+    totalAmount: Number(saved.total_amount),
+    message: "Payment submitted. Your ticket will become valid only after an agent at the departure branch verifies the payment.",
+  }, 202);
 }
+
 async function verifyGuest(body: any) {
   const bookingId = String(body.bookingId || "");
   const guestToken = String(body.guestToken || "");
@@ -323,7 +298,14 @@ async function getGuestPaymentStatus(body: any) {
   const booking = verified.booking;
   const { data: payment } = await supabase.from("payments").select("id, provider_reference, status")
     .eq("booking_id", booking.id).eq("provider", "mtn").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (!payment) return json({ status: booking.payment_status === "failed" ? "failed" : "pending", message: "No payment reference is recorded yet." });
+  if (!payment) return json({
+    status: booking.payment_status === "failed" ? "failed" : "pending",
+    bookingStatus: booking.status,
+    paymentStatus: booking.payment_status,
+    message: booking.payment_status === "submitted"
+      ? "Your payment has been submitted and is awaiting verification by an agent at the departure branch."
+      : "Your booking is waiting for payment submission.",
+  });
   if (payment.status === "success") {
     if (booking.status === "confirmed" && booking.payment_status === "verified" && booking.confirmation_sms_status !== "sent") await sendBookingConfirmationSms(booking);
     return json({ status: "success", bookingStatus: booking.status, paymentStatus: booking.payment_status, confirmationSmsStatus: booking.confirmation_sms_status || "pending" });
