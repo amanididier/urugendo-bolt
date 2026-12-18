@@ -301,7 +301,10 @@ async function getGuestPaymentStatus(body: any) {
   const { data: payment } = await supabase.from("payments").select("id, provider_reference, status")
     .eq("booking_id", booking.id).eq("provider", "mtn").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!payment) return json({ status: booking.payment_status === "failed" ? "failed" : "pending", message: "No payment reference is recorded yet." });
-  if (payment.status === "success") {\n    if (booking.status === "confirmed" && booking.payment_status === "verified" && booking.confirmation_sms_status !== "sent") await sendBookingConfirmationSms(booking);\n    return json({ status: "success", bookingStatus: booking.status, paymentStatus: booking.payment_status, confirmationSmsStatus: booking.confirmation_sms_status || "pending" });\n  }
+  if (payment.status === "success") {
+    if (booking.status === "confirmed" && booking.payment_status === "verified" && booking.confirmation_sms_status !== "sent") await sendBookingConfirmationSms(booking);
+    return json({ status: "success", bookingStatus: booking.status, paymentStatus: booking.payment_status, confirmationSmsStatus: booking.confirmation_sms_status || "pending" });
+  }
   if (payment.status === "failed") return json({ status: "failed", message: "MTN did not confirm the payment. The seat reservation has been released." });
   let mtnStatus = "PENDING";
   try {
