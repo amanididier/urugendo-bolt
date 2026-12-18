@@ -16,6 +16,7 @@ type Trip = {
   currency: string | null;
   total_seats: number;
   status: string;
+  operator?: { name?: string } | null;
 };
 
 function ussd(text: string, status = 200) {
@@ -55,7 +56,7 @@ async function getUpcomingTrips(): Promise<Trip[]> {
   if (!supabaseUrl || !serviceRoleKey) throw new Error("USSD database connection is not configured.");
   const { date, time } = kigaliNow();
   const { data, error } = await db.from("trips")
-    .select("id,route_from,route_to,travel_date,departure_time,price,currency,total_seats,status")
+    .select("id,route_from,route_to,travel_date,departure_time,price,currency,total_seats,status,operator:operators(name)")
     .eq("status", "scheduled").gte("travel_date", date)
     .order("travel_date", { ascending: true }).order("departure_time", { ascending: true }).limit(100);
   if (error) {
@@ -121,7 +122,7 @@ async function handleUssd(text: string): Promise<string> {
       trip.route_to.toLowerCase() === route.to.toLowerCase()).slice(0, 4);
     if (!routeTrips.length) return "END No upcoming departures for this route.";
     return "CON Select departure:\n" + routeTrips.map((trip, index) =>
-      `${index + 1}. ${trip.travel_date} ${short(trip.departure_time, 5)} ${money(trip.price, trip.currency)}`).join("\n");
+      `${index + 1}. ${short(trip.departure_time, 5)} ${short(trip.operator?.name || "Agency", 9)} ${money(trip.price, trip.currency)}`).join("\n");
   }
 
   if (parts[0] === "1" && parts.length === 3) {
