@@ -332,9 +332,34 @@ async function getGuestPaymentStatus(body: any) {
     return json({ status: "failed", message: "Payment request expired. The seat reservation has been released." });
   }
   if (mtnStatus === "SUCCESSFUL") {
-    await supabase.from("payments").update({ status: "success" }).eq("id", payment.id);
-    await supabase.from("bookings").update({ status: "confirmed", payment_status: "verified" }).eq("id", booking.id);
-    return json({ status: "success", bookingStatus: "confirmed", paymentStatus: "verified" });
+    const { error: paymentUpdateError } = await supabase.from("payments")
+      .update({ status: "success" }).eq("id", payment.id);
+    if (paymentUpdateError) throw new Error("Payment was confirmed by MTN but could not be recorded. Please retry checking the ticket.");
+
+    const { error: bookingUpdateError } = await supabase.from("bookings")
+      .update({ status: "confirmed", payment_status: "verified" }).eq("id", booking.id);
+    if (bookingUpdateError) throw new Error("Payment was confirmed but ticket confirmation could not be recorded. Please retry checking the ticket.");
+
+    // Load the freshly confirmed booking with its trip and operator, then send SMS now.
+    const { data: confirmedBooking, error: confirmedBookingError } = await supabase.from("bookings")
+      .select("id, booking_code, short_code, passenger_name, passenger_phone, passenger_count, total_amount, confirmation_sms_status, trip:trips(route_from,route_to,departure_time,travel_date,date,currency,operator:operators(name))")
+      .eq("id", booking.id).maybeSingle();
+    if (confirmedBookingError || !confirmedBooking) {
+      console.error("Could not load confirmed booking for SMS:", confirmedBookingError?.message || "booking not found");
+      return json({ status: "success", bookingStatus: "confirmed", paymentStatus: "verified", confirmationSmsStatus: "pending" });
+    }
+
+    await sendBookingConfirmationSms(confirmedBooking);
+    const { data: smsState } = await supabase.from("bookings")
+      .select("confirmation_sms_status, confirmation_sms_error")
+      .eq("id", booking.id).maybeSingle();
+    return json({
+      status: "success",
+      bookingStatus: "confirmed",
+      paymentStatus: "verified",
+      confirmationSmsStatus: smsState?.confirmation_sms_status || "pending",
+      ...(smsState?.confirmation_sms_error ? { confirmationSmsError: smsState.confirmation_sms_error } : {}),
+    });
   }
   if (["FAILED", "REJECTED", "EXPIRED"].includes(mtnStatus)) {
     await supabase.from("payments").update({ status: "failed" }).eq("id", payment.id);
