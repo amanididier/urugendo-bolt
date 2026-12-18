@@ -27,6 +27,27 @@ Deno.serve(async (req: Request) => {
     if (action === "trips") return await listPublicTrips(body);
     if (action === "ticket") return await getGuestTicket(body);
     if (action === "status") return await getGuestPaymentStatus(body);
+    if (action === "agent-confirmed-sms") {
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      const authorization = req.headers.get("authorization") || "";
+      if (!serviceRoleKey || authorization !== `Bearer ${serviceRoleKey}`) return json({ error: "Unauthorized" }, 401);
+      const bookingId = String(body.bookingId || "");
+      if (!bookingId) return json({ error: "bookingId is required." }, 400);
+      const { data: confirmedBooking, error: confirmedBookingError } = await supabase.from("bookings")
+        .select("id, booking_code, short_code, passenger_name, passenger_phone, passenger_count, total_amount, confirmation_sms_status, status, payment_status, trip:trips(route_from,route_to,departure_time,travel_date,date,currency,operator:operators(name))")
+        .eq("id", bookingId).maybeSingle();
+      if (confirmedBookingError || !confirmedBooking) return json({ error: "Confirmed booking not found." }, 404);
+      if (confirmedBooking.status !== "confirmed" || confirmedBooking.payment_status !== "verified") return json({ error: "Ticket must be confirmed and payment verified before sending SMS." }, 409);
+      await sendBookingConfirmationSms(confirmedBooking);
+      const { data: smsState } = await supabase.from("bookings")
+        .select("confirmation_sms_status, confirmation_sms_error")
+        .eq("id", bookingId).maybeSingle();
+      return json({
+        success: smsState?.confirmation_sms_status === "sent",
+        confirmationSmsStatus: smsState?.confirmation_sms_status || "pending",
+        ...(smsState?.confirmation_sms_error ? { confirmationSmsError: smsState.confirmation_sms_error } : {}),
+      });
+    }
     if (action !== "initiate") return json({ error: "Unknown checkout action." }, 400);
     return await initiateGuestCheckout(body, req);
   } catch (error: any) {
