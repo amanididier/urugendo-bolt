@@ -120,7 +120,7 @@ export default function SplashScreen() {
         <div className="flex min-h-0 flex-1 flex-col items-start justify-between gap-5 pt-[clamp(1.5rem,6vh,3.5rem)] pb-[clamp(2rem,5vh,3rem)] text-left sm:gap-7">
           <div className="w-full max-w-xl space-y-2 sm:space-y-3">
             <h1 className="text-balance text-left text-[clamp(1.45rem,5.5vw,2rem)] font-black leading-[1.12] tracking-tight drop-shadow-lg">
-              <>{language === "RW" ? "Hehe no gutonda" : "Say goodbye to queues"}<br />imirongo</>
+              {language === "RW" ? <>Hehe no gutonda<br />imirongo</> : "Say goodbye to queues"}
             </h1>
           </div>
 
