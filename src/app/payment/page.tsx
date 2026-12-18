@@ -490,8 +490,8 @@ export default function PaymentPage() {
         </div>
         <p className="text-[12px] font-semibold text-slate-800 opacity-90">
           {language === "RW"
-            ? `Kode y'ishami rya ${operatorName}. Koresha wandika cyangwa wemeze hasi.`
-            : `A secure MTN MoMo prompt will be sent to your phone. Approve it to activate your ticket.`}
+            ? `Kode ya MoMo y'ishami rya ${operatorName}. Banza wishyure ukoresheje *182#, hanyuma wohereze amakuru yawe kugira ngo umukozi w'ishami agenzure ubwishyu.`
+            : `Pay the fare to this branch's MTN MoMo code using *182#. After paying, submit your details below. A branch agent must verify the payment before your ticket becomes valid.`}
         </p>
       </motion.div>
 
@@ -504,7 +504,7 @@ export default function PaymentPage() {
       >
         <div>
           <label className="text-[13px] font-semibold text-slate-900 block mb-1">
-            {language === "RW" ? "Nimero ya MoMo" : "MTN MoMo Number"}
+            {language === "RW" ? "Nimero wakoresheje kuri MoMo" : "MoMo Number Used to Pay"}
           </label>
           <div className="relative">
             <Phone
@@ -523,7 +523,7 @@ export default function PaymentPage() {
 
         <div>
           <label className="text-[13px] font-semibold text-slate-900 block mb-1">
-            {language === "RW" ? "Amazina kuri MoMo" : "MTN MoMo Name"}
+            {language === "RW" ? "Amazina kuri konti ya MoMo" : "MoMo Account Name Used to Pay"}
           </label>
           <input
             type="text"
