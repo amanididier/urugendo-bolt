@@ -24,7 +24,7 @@ import {
   fetchTripsByDate,
   createTrip,
   updateTripStatus,
-  fetchAllBookings,
+  fetchBookingsByBranch,
   updateBookingStatus,
   resolveAgentBranchContext,
 } from "@/lib/api";
@@ -148,7 +148,7 @@ function AgencyScheduleContent() {
       try {
         const { data: dbBranches } = await supabase
           .from("branches")
-          .select("*");
+          .select("name,momo_code");
         if (dbBranches && dbBranches.length > 0) {
           const formatted = dbBranches.map(
             (b: { name: string; momo_code: string }) => ({
@@ -176,17 +176,6 @@ function AgencyScheduleContent() {
       }
     })();
 
-    // Resolve header labels via single source-of-truth resolver (prevents stale FK mismatches)
-    (async () => {
-      try {
-        const ctx = await resolveAgentBranchContext();
-        if (ctx.matched) {
-          if (ctx.branchName) setAgentBranch(ctx.branchName);
-          if (ctx.agencyName) setAgencyLabel(ctx.agencyName);
-          if (ctx.branchId) localStorage.setItem("urugendo_branch_id", ctx.branchId);
-        }
-      } catch {}
-    })();
   }, []);
 
   // Strict branch isolation: resolve via SOURCE-OF-TRUTH branches table first
@@ -220,7 +209,7 @@ function AgencyScheduleContent() {
     const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
     const [tripData, bookingData] = await Promise.all([
       fetchTripsByDate(todayStr, currentBranchId || undefined),
-      currentBranchId ? fetchAllBookings().then((all) => all.filter((b: any) => (b.branchId || (b as any).branch_id) === currentBranchId)) : Promise.resolve([] as any),
+      currentBranchId ? fetchBookingsByBranch(currentBranchId) : Promise.resolve([] as Booking[]),
     ]);
 
     let branchTrips: Trip[];
