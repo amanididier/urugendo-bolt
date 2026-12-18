@@ -1326,14 +1326,14 @@ export default function AgencyDashboard() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: -12, height: 0, paddingTop: 0, paddingBottom: 0 }}
                     transition={{ layout: { type: "spring", stiffness: 460, damping: 38 }, opacity: { duration: 0.16 } }}
-                    className={`grid grid-cols-[minmax(0,1fr)_minmax(104px,0.9fr)_30px] items-center gap-2.5 py-[13px] ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-200/80" : ""}`}
+                    className={`relative flex items-center justify-between gap-2 py-[13px] pr-4 ${index < pendingMoMoPayments.length - 1 ? "border-b border-slate-200/80" : ""}`}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 max-w-[43%]">
                       <p className="truncate text-[14px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900">{booking.passengerName}</p>
                       <p className="mt-[3px] truncate text-[12px] leading-[16px] font-normal text-slate-400">{booking.momoNumber}</p>
                     </div>
-                    <div className="min-w-0 text-center">
-                      <p className="whitespace-nowrap text-[13px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{booking.totalAmount.toLocaleString("en-RW")} {booking.currency}</p>
+                    <div className="pointer-events-none absolute left-1/2 top-1/2 w-[42%] -translate-x-1/2 -translate-y-1/2 text-center">
+                      <p className="truncate whitespace-nowrap text-[13px] leading-[18px] font-semibold tracking-[-0.02em] text-slate-900 tabular-nums">{booking.totalAmount.toLocaleString("en-RW")} {booking.currency}</p>
                       <p className="mt-[3px] text-[12px] leading-[16px] text-slate-400 font-mono">{booking.tripShortcut}</p>
                     </div>
                     <motion.button
@@ -1342,12 +1342,12 @@ export default function AgencyDashboard() {
                       disabled={Boolean(approvingPaymentId) || Boolean(approvedPaymentId)}
                       whileTap={{ scale: 0.88 }}
                       aria-label={`Approve payment for ${booking.passengerName}`}
-                      className={`ml-1 h-[30px] w-[30px] shrink-0 rounded-full border flex items-center justify-center transition-colors duration-200 ${approvedPaymentId === booking.id ? "border-[#16A34A] bg-[#16A34A] text-white" : "border-[#202124] bg-transparent text-[#202124]"} disabled:opacity-70`}
+                      className={`ml-auto h-[24px] w-[24px] shrink-0 rounded-full border flex items-center justify-center transition-colors duration-200 ${approvedPaymentId === booking.id ? "border-[#16A34A] bg-[#16A34A] text-white" : "border-[#202124] bg-transparent text-[#202124]"} disabled:opacity-70`}
                     >
                       {approvingPaymentId === booking.id ? (
-                        <Loader2 size={15} strokeWidth={2.2} className="animate-spin" />
+                        <Loader2 size={12} strokeWidth={2.2} className="animate-spin" />
                       ) : approvedPaymentId === booking.id ? (
-                        <motion.svg viewBox="0 0 20 20" width="17" height="17" fill="none" aria-hidden="true">
+                        <motion.svg viewBox="0 0 20 20" width="13" height="13" fill="none" aria-hidden="true">
                           <motion.path d="M4 10.5 8 14.2 16 5.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28, ease: "easeOut" }} />
                         </motion.svg>
                       ) : null}
