@@ -224,7 +224,7 @@ async function verifyGuest(body: any) {
   if (!bookingId || guestToken.length < 40) return { error: "Ticket access is invalid." };
   const hash = await sha256(guestToken);
   const { data: booking, error } = await supabase.from("bookings")
-    .select("id, guest_token_hash, booking_code, short_code, passenger_name, passenger_phone, passenger_count, seat_label, total_amount, fare_amount, status, payment_status, booking_date, created_at, trip_id, branch_id, agency_id, agency_branch, momo_name, trip:trips(id,route_from,route_to,departure_time,arrival_time,travel_date,date,price,currency,plate_number,bus_type,operator:operators(name))")
+    .select("id, guest_token_hash, booking_code, short_code, passenger_name, passenger_phone, passenger_count, seat_label, total_amount, fare_amount, status, payment_status, confirmation_sms_status, booking_date, created_at, trip_id, branch_id, agency_id, agency_branch, momo_name, trip:trips(id,route_from,route_to,departure_time,arrival_time,travel_date,date,price,currency,plate_number,bus_type,operator:operators(name))")
     .eq("id", bookingId).maybeSingle();
   if (error || !booking || !booking.guest_token_hash || booking.guest_token_hash !== hash) return { error: "Ticket not found or access token is invalid." };
   return { booking };
@@ -249,6 +249,51 @@ async function getGuestTicket(body: any) {
     } : null,
   }});
 }
+async function sendBookingConfirmationSms(booking: any) {
+  const username = Deno.env.get("AFRICASTALKING_USERNAME");
+  const apiKey = Deno.env.get("AFRICASTALKING_API_KEY");
+  const senderId = Deno.env.get("AFRICASTALKING_SENDER_ID");
+  if (!username || !apiKey) {
+    await supabase.from("bookings").update({
+      confirmation_sms_status: "failed",
+      confirmation_sms_error: "Africa's Talking credentials are not configured.",
+    }).eq("id", booking.id);
+    return;
+  }
+  const claim = await supabase.from("bookings").update({
+    confirmation_sms_status: "sending",
+    confirmation_sms_error: null,
+  }).eq("id", booking.id).or("confirmation_sms_status.is.null,confirmation_sms_status.eq.failed")
+    .select("id").maybeSingle();
+  if (!claim.data) return;
+
+  const trip = booking.trip || {};
+  const agency = trip.operator?.name || "Urugendo";
+  const message = `Thank you for booking with Urugendo! Your payment is confirmed. Ticket: ${booking.booking_code || booking.short_code}. ${trip.route_from || ""} to ${trip.route_to || ""}, ${trip.travel_date || trip.date || ""} at ${String(trip.departure_time || "").slice(0,5)}. ${agency}. Keep this SMS as your ticket reference.`;
+  try {
+    const form = new URLSearchParams({ username, to: booking.passenger_phone, message });
+    if (senderId) form.set("from", senderId);
+    const response = await fetch("https://api.africastalking.com/version1/messaging", {
+      method: "POST",
+      headers: { apiKey, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    const responseText = await response.text();
+    if (!response.ok) throw new Error(`Africa's Talking SMS failed (${response.status}): ${responseText.slice(0, 300)}`);
+    await supabase.from("bookings").update({
+      confirmation_sms_status: "sent",
+      confirmation_sms_sent_at: new Date().toISOString(),
+      confirmation_sms_error: null,
+    }).eq("id", booking.id);
+  } catch (error: any) {
+    await supabase.from("bookings").update({
+      confirmation_sms_status: "failed",
+      confirmation_sms_error: String(error?.message || "SMS delivery failed").slice(0, 500),
+    }).eq("id", booking.id);
+    console.error("Booking confirmation SMS failed:", error?.message || error);
+  }
+}
+
 async function getGuestPaymentStatus(body: any) {
   const verified = await verifyGuest(body);
   if (verified.error) return json({ error: verified.error }, 404);
@@ -256,7 +301,7 @@ async function getGuestPaymentStatus(body: any) {
   const { data: payment } = await supabase.from("payments").select("id, provider_reference, status")
     .eq("booking_id", booking.id).eq("provider", "mtn").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!payment) return json({ status: booking.payment_status === "failed" ? "failed" : "pending", message: "No payment reference is recorded yet." });
-  if (payment.status === "success") return json({ status: "success", bookingStatus: booking.status, paymentStatus: booking.payment_status });
+  if (payment.status === "success") {\n    if (booking.status === "confirmed" && booking.payment_status === "verified" && booking.confirmation_sms_status !== "sent") await sendBookingConfirmationSms(booking);\n    return json({ status: "success", bookingStatus: booking.status, paymentStatus: booking.payment_status, confirmationSmsStatus: booking.confirmation_sms_status || "pending" });\n  }
   if (payment.status === "failed") return json({ status: "failed", message: "MTN did not confirm the payment. The seat reservation has been released." });
   let mtnStatus = "PENDING";
   try {
