@@ -277,6 +277,8 @@ export async function fetchTripsForBranchRange(
 
 // Fetch popular routes — optimized: single routes query, no full bookings scan (kills heavy 400+ row fetch on every home load)
 export async function fetchPopularRoutes(): Promise<Route[]> {
+  const cached = getCache<Route[]>("popular-routes");
+  if (cached) return cached;
   try {
     const { data, error } = await getActiveSupabase()
       .from("routes")
@@ -287,11 +289,13 @@ export async function fetchPopularRoutes(): Promise<Route[]> {
       console.warn("[api] fetchPopularRoutes error:", error?.message);
       return [];
     }
-    return data.map((r: any) => ({
+    const routes = data.map((r: any) => ({
       id: r.id, from: r.from_city, to: r.to_city, price: r.base_price || 2500,
       duration: r.duration_minutes ? `${Math.floor(r.duration_minutes / 60)}h ${r.duration_minutes % 60}0m` : "2h 30m",
       status: "active" as const,
     })) as Route[];
+    setCache("popular-routes", routes, 60000);
+    return routes;
   } catch (err) {
     console.error("fetchPopularRoutes failed:", err);
     return [];
