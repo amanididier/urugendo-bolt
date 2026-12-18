@@ -27,6 +27,87 @@ Deno.serve(async (req: Request) => {
     if (action === "trips") return await listPublicTrips(body);
     if (action === "ticket") return await getGuestTicket(body);
     if (action === "status") return await getGuestPaymentStatus(body);
+    if (action === "agent-verify-payment") {
+      const authorization = req.headers.get("authorization") || "";
+      const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!token) return json({ error: "Agent sign-in is required." }, 401);
+
+      const { data: authData, error: authError } = await supabase.auth.getUser(token);
+      const user = authData?.user;
+      if (authError || !user?.email) return json({ error: "Your agent session is invalid. Please sign in again." }, 401);
+
+      const bookingId = String(body.bookingId || "").trim();
+      if (!bookingId) return json({ error: "bookingId is required." }, 400);
+
+      let { data: agent, error: agentError } = await supabase.from("agency_agents")
+        .select("id, user_id, status, is_approved, branch_id")
+        .eq("user_id", user.id).maybeSingle();
+      if (!agent && !agentError) {
+        const fallback = await supabase.from("agency_agents")
+          .select("id, user_id, status, is_approved, branch_id")
+          .eq("email", user.email).maybeSingle();
+        agent = fallback.data;
+        agentError = fallback.error;
+      }
+      if (agentError || !agent || agent.status !== "approved" || agent.is_approved !== true || !agent.branch_id || (agent.user_id && agent.user_id !== user.id)) {
+        console.error("Agent payment approval identity check failed:", agentError);
+        return json({ error: "This account is not linked to an approved branch agent." }, 403);
+      }
+
+      const { data: booking, error: bookingError } = await supabase.from("bookings")
+        .select("id, payment_status, status, user_id, branch_id")
+        .eq("id", bookingId).maybeSingle();
+      if (bookingError || !booking) return json({ error: "Booking not found." }, 404);
+      if (booking.branch_id !== agent.branch_id) return json({ error: "This booking belongs to another branch." }, 403);
+
+      const alreadyVerified = booking.payment_status === "verified" && booking.status === "confirmed";
+      if (!alreadyVerified && booking.payment_status !== "submitted") {
+        return json({ error: "This booking is not awaiting payment verification." }, 409);
+      }
+
+      if (!alreadyVerified) {
+        const { data: updated, error: updateError } = await supabase.from("bookings")
+          .update({ payment_status: "verified", status: "confirmed" })
+          .eq("id", bookingId)
+          .eq("branch_id", agent.branch_id)
+          .eq("payment_status", "submitted")
+          .select("id").maybeSingle();
+        if (updateError) {
+          console.error("Agent payment approval update failed:", updateError);
+          return json({ error: "The payment record could not be updated. Please try again." }, 500);
+        }
+        if (!updated) {
+          const { data: latest } = await supabase.from("bookings")
+            .select("payment_status, status, branch_id").eq("id", bookingId).maybeSingle();
+          if (latest?.branch_id !== agent.branch_id || latest?.payment_status !== "verified" || latest?.status !== "confirmed") {
+            return json({ error: "The booking changed before approval completed. Refresh and try again." }, 409);
+          }
+        }
+      }
+
+      const { data: confirmedBooking, error: confirmedBookingError } = await supabase.from("bookings")
+        .select("id, booking_code, short_code, passenger_name, passenger_phone, passenger_count, total_amount, confirmation_sms_status, status, payment_status, trip:trips(route_from,route_to,departure_time,travel_date,date,currency,operator:operators(name))")
+        .eq("id", bookingId).maybeSingle();
+      if (confirmedBookingError || !confirmedBooking) return json({ error: "Payment was verified, but the confirmed ticket could not be loaded." }, 500);
+
+      await sendBookingConfirmationSms(confirmedBooking);
+      if (booking.user_id) {
+        await supabase.from("notifications").insert({
+          user_id: booking.user_id,
+          title: "Payment confirmed",
+          message: "Your payment has been verified. Your ticket is ready.",
+          type: "booking",
+          action_url: "/tickets",
+        });
+      }
+      const { data: smsState } = await supabase.from("bookings")
+        .select("confirmation_sms_status, confirmation_sms_error").eq("id", bookingId).maybeSingle();
+      return json({
+        success: true,
+        confirmationSmsStatus: smsState?.confirmation_sms_status || "pending",
+        ...(smsState?.confirmation_sms_error ? { confirmationSmsError: smsState.confirmation_sms_error } : {}),
+      });
+    }
     if (action === "agent-confirmed-sms") {
       const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
       const authorization = req.headers.get("authorization") || "";
