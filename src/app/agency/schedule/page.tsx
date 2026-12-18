@@ -31,6 +31,7 @@ import {
 } from "@/lib/api";
 import type { Trip, Booking } from "@/lib/types";
 import { supabase } from "@/lib/supabase-agency";
+import { getCache, setCache } from "@/lib/cache";
 import { hasTripDeparted, isVerifiedDigitalBooking, bookingTripId } from "@/lib/manifestMath";
 
 interface BranchMomo {
@@ -148,12 +149,28 @@ function AgencyScheduleContent() {
       branchMomoCode: localMomo,
     }));
 
-    (async () => {
+    const applyBranchCatalog = (formatted: BranchMomo[]) => {
+      setMomoBranchCodes(formatted);
+      const currentB = formatted.find(
+        (item) => cleanStationName(item.terminal) === cleanStationName(branch),
+      );
+      if (currentB?.code) {
+        setForm((prev) => ({ ...prev, branchMomoCode: currentB.code }));
+      }
+    };
+
+    // Render stable branch/payment metadata from this device immediately.
+    const cachedBranches = getCache<BranchMomo[]>("agency:branch-catalog:v1");
+    if (cachedBranches?.length) applyBranchCatalog(cachedBranches);
+
+    // Refresh in the background so changed branch codes are never kept indefinitely.
+    void (async () => {
       try {
-        const { data: dbBranches } = await supabase
+        const { data: dbBranches, error: branchError } = await supabase
           .from("branches")
           .select("name,momo_code");
-        if (dbBranches && dbBranches.length > 0) {
+        if (branchError) throw branchError;
+        if (dbBranches?.length) {
           const formatted = dbBranches.map(
             (b: { name: string; momo_code: string }) => ({
               terminal: b.name,
@@ -161,22 +178,11 @@ function AgencyScheduleContent() {
               ussd: `*182*8*1*${b.momo_code || ""}#`,
             }),
           );
-          setMomoBranchCodes(formatted);
-
-          const currentB = dbBranches.find(
-            (b: { name: string; momo_code: string }) =>
-              cleanStationName(b.name) === cleanStationName(branch),
-          );
-
-          if (currentB?.momo_code) {
-            setForm((prev) => ({
-              ...prev,
-              branchMomoCode: currentB.momo_code,
-            }));
-          }
+          setCache("agency:branch-catalog:v1", formatted, 24 * 60 * 60 * 1000);
+          applyBranchCatalog(formatted);
         }
       } catch {
-        // Fallback default codes handled safely
+        // Keep the last device-cached catalog if the network is unavailable.
       }
     })();
 
@@ -523,7 +529,7 @@ function AgencyScheduleContent() {
             whileTap={{ scale: 0.88 }}
             whileHover={{ scale: 1.05 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            onClick={() => router.push("/agency")}
+            onClick={() => router.push("/agency/schedule")}
             className="p-2.5 bg-white/15 backdrop-blur-md rounded-full text-white hover:bg-white/25 transition-all cursor-pointer shadow-sm flex items-center justify-center"
             title="Minimize and return to schedule"
           >
