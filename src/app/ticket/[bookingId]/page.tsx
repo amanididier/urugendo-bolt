@@ -311,23 +311,45 @@ export default function TicketDetailPage() {
 
   useEffect(() => {
     if (!guestToken || !bookingId) return;
-    let attempts = 0;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
+    let inFlight = false;
+
+    // A branch agent may verify the MoMo payment long after the passenger
+    // opens this page. Keep the guest ticket connected until the server says
+    // the booking is verified or rejected; never stop after an arbitrary
+    // one-minute window.
     const poll = async () => {
-      attempts += 1;
+      if (cancelled || inFlight) return;
+      inFlight = true;
       try {
-        const { data: statusData } = await supabase.functions.invoke('guest-checkout?action=status', { body: { bookingId, guestToken } });
+        const { data: statusData, error: statusError } = await supabase.functions.invoke(
+          'guest-checkout?action=status',
+          { body: { bookingId, guestToken } },
+        );
         if (cancelled) return;
-        if (statusData?.status === 'success' || statusData?.status === 'failed' || attempts >= 20) {
-          const { data: ticketData } = await supabase.functions.invoke('guest-checkout?action=ticket', { body: { bookingId, guestToken } });
-          if (ticketData?.booking && !cancelled) setBooking(mapGuestBooking(ticketData.booking));
-        } else if (!cancelled) timer = setTimeout(poll, 3000);
-      } catch {
-        if (!cancelled && attempts < 20) timer = setTimeout(poll, 3000);
+
+        if (!statusError && (statusData?.status === 'success' || statusData?.status === 'failed')) {
+          const { data: ticketData, error: ticketError } = await supabase.functions.invoke(
+            'guest-checkout?action=ticket',
+            { body: { bookingId, guestToken } },
+          );
+          if (!cancelled && !ticketError && ticketData?.booking) {
+            setBooking(mapGuestBooking(ticketData.booking));
+            setTicketStatusAuthoritative(true);
+          }
+          return;
+        }
+      } catch (error) {
+        console.error("Guest ticket status refresh failed:", error);
+      } finally {
+        inFlight = false;
       }
+
+      if (!cancelled) timer = setTimeout(poll, 3000);
     };
-    timer = setTimeout(poll, 3000);
+
+    timer = setTimeout(poll, 1500);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [bookingId, guestToken]);
 
