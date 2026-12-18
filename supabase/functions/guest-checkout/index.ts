@@ -137,7 +137,23 @@ async function initiateGuestCheckout(body: any) {
 
   const guestToken = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
   const guestTokenHash = await sha256(guestToken);
-  const bookingCode = "URG-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+  const { data: tripForReference, error: tripReferenceError } = await supabase
+    .from("trips")
+    .select("operator:operators(name)")
+    .eq("id", tripId)
+    .maybeSingle();
+  if (tripReferenceError || !tripForReference) {
+    return json({ error: "Could not identify the bus agency for this booking." }, 400);
+  }
+  const agencyName = String((tripForReference as any).operator?.name || "").toLowerCase();
+  const agencyPrefix = agencyName.includes("fasta")
+    ? "FAS"
+    : agencyName.includes("virunga")
+      ? "VIR"
+      : agencyName.includes("international")
+        ? "INT"
+        : "URG";
+  const bookingCode = agencyPrefix + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
   const { data: booking, error: bookingError } = await supabase.rpc("create_guest_passenger_booking", {
     p_trip_id: tripId,
     p_passenger_name: passengerName,
