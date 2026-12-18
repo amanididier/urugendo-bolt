@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const publishableKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+// Reuse the exact URL and public key used by the working agency client.
+// This project intentionally has a hard-coded public URL/key fallback in lib/supabase.ts.
+const supabaseUrl = SUPABASE_URL;
+const publishableKey = SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export async function POST(request: Request) {
@@ -41,19 +42,32 @@ export async function POST(request: Request) {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: agent, error: agentError } = await admin
+    // Prefer the immutable authenticated user ID. Email is only a fallback
+    // for older agent rows that have not yet been linked to auth.users.
+    let { data: agent, error: agentError } = await admin
       .from("agency_agents")
       .select("id, user_id, status, is_approved, branch_id")
-      .eq("email", user.email)
+      .eq("user_id", user.id)
       .maybeSingle();
 
+    if (!agent && !agentError) {
+      const fallback = await admin
+        .from("agency_agents")
+        .select("id, user_id, status, is_approved, branch_id")
+        .eq("email", user.email)
+        .maybeSingle();
+      agent = fallback.data;
+      agentError = fallback.error;
+    }
+
     if (agentError || !agent || agent.status !== "approved" || agent.is_approved !== true || !agent.branch_id || (agent.user_id && agent.user_id !== user.id)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      console.error("Agent verification identity lookup failed:", agentError);
+      return NextResponse.json({ error: "Your signed-in account is not linked to an approved branch agent. Please sign in with the correct branch account." }, { status: 403 });
     }
 
     const { data: booking, error: bookingError } = await admin
       .from("bookings")
-      .select("id, payment_status, user_id, branch_id")
+      .select("id, payment_status, status, user_id, branch_id")
       .eq("id", bookingId)
       .maybeSingle();
     if (bookingError || !booking) {
@@ -62,27 +76,38 @@ export async function POST(request: Request) {
     if (booking.branch_id !== agent.branch_id) {
       return NextResponse.json({ error: "This booking belongs to another branch." }, { status: 403 });
     }
-    if (booking.payment_status !== "submitted") {
+    const alreadyVerified = booking.payment_status === "verified" && booking.status === "confirmed";
+    if (!alreadyVerified && booking.payment_status !== "submitted") {
       return NextResponse.json(
-        { error: "Booking is not awaiting payment verification" },
+        { error: "This booking is not awaiting payment verification." },
         { status: 409 },
       );
     }
 
-    const { data: confirmedRow, error: updateError } = await admin
-      .from("bookings")
-      .update({ payment_status: "verified", status: "confirmed" })
-      .eq("id", bookingId)
-      .eq("branch_id", agent.branch_id)
-      .eq("payment_status", "submitted")
-      .select("id")
-      .maybeSingle();
-    if (updateError) {
-      console.error("Agent payment verification database update failed:", updateError);
-      return NextResponse.json({ error: "The booking could not be updated. Please try again.", details: updateError.message }, { status: 500 });
-    }
-    if (!confirmedRow) {
-      return NextResponse.json({ error: "This booking has already been verified or is no longer awaiting verification." }, { status: 409 });
+    if (!alreadyVerified) {
+      const { data: confirmedRow, error: updateError } = await admin
+        .from("bookings")
+        .update({ payment_status: "verified", status: "confirmed" })
+        .eq("id", bookingId)
+        .eq("branch_id", agent.branch_id)
+        .eq("payment_status", "submitted")
+        .select("id")
+        .maybeSingle();
+      if (updateError) {
+        console.error("Agent payment verification database update failed:", updateError);
+        return NextResponse.json({ error: "The booking could not be updated. Please try again.", details: updateError.message }, { status: 500 });
+      }
+      if (!confirmedRow) {
+        // A concurrent agent may have completed the same approval. Re-read
+        // and treat the already-confirmed state as success, not as a false failure.
+        const { data: latest } = await admin.from("bookings")
+          .select("payment_status, status, branch_id")
+          .eq("id", bookingId)
+          .maybeSingle();
+        if (latest?.branch_id !== agent.branch_id || latest?.payment_status !== "verified" || latest?.status !== "confirmed") {
+          return NextResponse.json({ error: "The booking changed before approval completed. Refresh the pending list and try again." }, { status: 409 });
+        }
+      }
     }
 
     // Use the Supabase Edge Function so the Africa's Talking credentials stay in Supabase,
