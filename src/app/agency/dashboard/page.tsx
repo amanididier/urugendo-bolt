@@ -1086,7 +1086,7 @@ export default function AgencyDashboard() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result?.success !== true) {
-        throw new Error(result?.error || "Payment could not be verified. Please try again.");
+        throw new Error([result?.error, result?.details].filter(Boolean).join(": ") || "Payment could not be verified. Please try again.");
       }
 
       const confirmedBooking = bookings.find((b) => b.id === bookingId);
