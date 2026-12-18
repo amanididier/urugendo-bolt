@@ -79,8 +79,11 @@ const translations = {
     passenger: "Passenger",
     momoAccount: "MoMo Account",
     totalPaid: "Total Paid",
-    downloadTicket: "Download",
-    downloading: "Generating...",
+    downloadTicket: "Save",
+    downloading: "Saving...",
+    saveReminderTitle: "Keep your ticket safe",
+    saveReminderDesc: "Save a copy of your ticket now. You may need it at the terminal, even when your internet connection is unavailable.",
+    saveReminderLater: "I’ll do it later",
     shareTicket: "Share Ticket",
     linkCopied: "Link Copied!",
     aboutTrip: "About This Trip",
@@ -127,8 +130,11 @@ const translations = {
     passenger: "Umugenzi",
     momoAccount: "Konti ya MoMo",
     totalPaid: "Ayishyuwe Yose",
-    downloadTicket: "Manura",
-    downloading: "Gukora PDF...",
+    downloadTicket: "Bika",
+    downloading: "Kubika...",
+    saveReminderTitle: "Bika itike yawe neza",
+    saveReminderDesc: "Bika kopi y’itike yawe nonaha. Ushobora kuyikenera ku kigo cya bisi n’igihe internet itari kuboneka.",
+    saveReminderLater: "Nzabikora nyuma",
     shareTicket: "Sangiza Ikarita",
     linkCopied: "Ihuza Ryakopywe!",
     aboutTrip: "Ibyerekeye Uru Rugendo",
@@ -184,11 +190,23 @@ export default function TicketDetailPage() {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showSaveReminder, setShowSaveReminder] = useState(false);
 
   // Dynamic branch contact phone state
   const [dynamicBranchPhone, setDynamicBranchPhone] = useState(DEFAULT_PHONE);
 
   const pdfCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!booking || !ticketStatusAuthoritative) return;
+    const status = String(booking.status || "").toLowerCase();
+    const paymentVerified = booking.payment_status === "verified";
+    if (!["confirmed", "active", "upcoming"].includes(status) || !paymentVerified) return;
+    const reminderKey = `urugendo_ticket_save_reminder_${booking.id}`;
+    if (localStorage.getItem(reminderKey)) return;
+    localStorage.setItem(reminderKey, "true");
+    setShowSaveReminder(true);
+  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -336,8 +354,8 @@ export default function TicketDetailPage() {
   };
 
   // High-Resolution PDF Generator
-  const handleDownload = async () => {
-    if (!pdfCardRef.current || isDownloading) return;
+  const handleDownload = async (): Promise<boolean> => {
+    if (!pdfCardRef.current || isDownloading) return false;
     setIsDownloading(true);
 
     try {
@@ -376,9 +394,11 @@ export default function TicketDetailPage() {
         contentHeight,
       );
       pdf.save(`BoardingPass-${booking?.shortCode || "Pass"}.pdf`);
+      return true;
     } catch (error) {
       console.error("PDF generation failed:", error);
-      alert("Could not generate PDF download. Please try again.");
+      alert("Could not save your ticket. Please try again.");
+      return false;
     } finally {
       setIsDownloading(false);
     }
@@ -984,6 +1004,27 @@ export default function TicketDetailPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {showSaveReminder && !isPending && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm px-5 py-8">
+          <motion.div initial={{ opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="w-full max-w-sm rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl"
+            role="dialog" aria-modal="true" aria-labelledby="ticket-save-reminder-title">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-[#00B14F]">
+              <ShieldCheck size={28} />
+            </div>
+            <h2 id="ticket-save-reminder-title" className="text-center text-[19px] font-extrabold tracking-tight text-slate-900">{t.saveReminderTitle}</h2>
+            <p className="mt-2 text-center text-[13px] leading-relaxed text-slate-500">{t.saveReminderDesc}</p>
+            <button onClick={async () => { const saved = await handleDownload(); if (saved) setShowSaveReminder(false); }}
+              disabled={isDownloading}
+              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#00B14F] text-[14px] font-extrabold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60">
+              <Download size={17} />{isDownloading ? t.downloading : t.downloadTicket}
+            </button>
+            <button onClick={() => setShowSaveReminder(false)}
+              className="mt-2 h-11 w-full rounded-2xl bg-slate-100 text-[13px] font-bold text-slate-600 transition active:scale-[0.98]">{t.saveReminderLater}</button>
+          </motion.div>
         </div>
       )}
 
