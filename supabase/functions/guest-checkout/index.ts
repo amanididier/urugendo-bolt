@@ -299,12 +299,14 @@ async function getGuestPaymentStatus(body: any) {
   const { data: payment } = await supabase.from("payments").select("id, provider_reference, status")
     .eq("booking_id", booking.id).eq("provider", "mtn").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!payment) return json({
-    status: booking.payment_status === "failed" ? "failed" : "pending",
+    status: booking.payment_status === "verified" ? "success" : booking.payment_status === "failed" ? "failed" : "pending",
     bookingStatus: booking.status,
     paymentStatus: booking.payment_status,
-    message: booking.payment_status === "submitted"
-      ? "Your payment has been submitted and is awaiting verification by an agent at the departure branch."
-      : "Your booking is waiting for payment submission.",
+    message: booking.payment_status === "verified"
+      ? "Your payment has been verified by the branch agent. Your ticket is confirmed."
+      : booking.payment_status === "submitted"
+        ? "Your payment has been submitted and is awaiting verification by an agent at the departure branch."
+        : "Your booking is waiting for payment submission.",
   });
   if (payment.status === "success") {
     if (booking.status === "confirmed" && booking.payment_status === "verified" && booking.confirmation_sms_status !== "sent") await sendBookingConfirmationSms(booking);
