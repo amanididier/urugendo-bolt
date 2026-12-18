@@ -274,7 +274,8 @@ async function sendBookingConfirmationSms(booking: any) {
   try {
     const form = new URLSearchParams({ username, to: booking.passenger_phone, message });
     if (senderId) form.set("from", senderId);
-    const response = await fetch(`${AFRICASTALKING_BASE_URL.replace(/\\/$/, "")}/version1/messaging`, {
+    const smsBaseUrl = AFRICASTALKING_BASE_URL.endsWith("/") ? AFRICASTALKING_BASE_URL.slice(0, -1) : AFRICASTALKING_BASE_URL;
+    const response = await fetch(`${smsBaseUrl}/version1/messaging`, {
       method: "POST",
       headers: { apiKey, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
       body: form.toString(),
