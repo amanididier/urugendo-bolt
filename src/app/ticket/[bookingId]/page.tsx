@@ -120,7 +120,7 @@ const translations = {
       `Itike yawe irimo igenzurwa n'abakozi ba ${agency} -> ${branch}, kandi uzamenyeshwa nimara kwemezwa.`,
     from: "KUVA",
     to: "KUGERA",
-    seat: "Icyafuraha",
+    seat: "Intebe",
     ticketCode: "IKODE Y'IKARITA YAWE",
     scanPrompt: "Sikana kuri QR ku irembo ry'ikigo kugira ngo winjire vuba",
     departure: "Guhaguruka",
