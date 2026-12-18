@@ -1,0 +1,2 @@
+[functions.ussd-callback]
+verify_jwt = false
