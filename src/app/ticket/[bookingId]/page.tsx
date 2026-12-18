@@ -229,13 +229,21 @@ export default function TicketDetailPage() {
         schema: "public",
         table: "bookings",
         filter: `id=eq.${bookingId}`,
-      }, (payload: any) => {
+      }, async (payload: any) => {
         const row = payload.new;
-        setBooking((current) => current ? {
-          ...current,
-          status: row.status || current.status,
-          payment_status: row.payment_status || current.payment_status,
-        } : current);
+        // Fetch the authoritative ticket record after approval so the pending
+        // screen switches to the complete confirmed e-ticket, not just a
+        // status label with stale passenger/trip fields.
+        const refreshed = await fetchBookingById(bookingId).catch(() => null);
+        if (refreshed) {
+          setBooking(refreshed);
+        } else {
+          setBooking((current) => current ? {
+            ...current,
+            status: row.status || current.status,
+            payment_status: row.payment_status || current.payment_status,
+          } : current);
+        }
         setTicketStatusAuthoritative(true);
       })
       .subscribe();
