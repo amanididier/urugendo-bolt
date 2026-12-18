@@ -270,7 +270,7 @@ async function sendBookingConfirmationSms(booking: any) {
 
   const trip = booking.trip || {};
   const agency = trip.operator?.name || "International Express";
-  const message = `INTERNATIONAL EXPRESS - TICKET CONFIRMED\nThank you for travelling with us!\nTicket: ${booking.booking_code || booking.short_code}.\nPassenger: ${booking.passenger_name || "Passenger"}.\nRoute: ${trip.route_from || ""} to ${trip.route_to || ""}.\nDate: ${trip.travel_date || trip.date || ""}.\nDeparture: ${String(trip.departure_time || "").slice(0,5)}.\nAgency: ${agency}.\nPassengers: ${booking.passenger_count || 1}.\nAmount paid: ${booking.total_amount || 0} ${trip.currency || "RWF"}.\nPlease arrive early and keep this message for boarding. Enjoy your ride!`;
+  const message = `${agency.toUpperCase()} - TICKET CONFIRMED\nThank you for travelling with ${agency}!\nTicket: ${booking.booking_code || booking.short_code}.\nPassenger: ${booking.passenger_name || "Passenger"}.\nRoute: ${trip.route_from || ""} to ${trip.route_to || ""}.\nDate: ${trip.travel_date || trip.date || ""}.\nDeparture: ${String(trip.departure_time || "").slice(0,5)}.\nAgency: ${agency}.\nPassengers: ${booking.passenger_count || 1}.\nAmount paid: ${booking.total_amount || 0} ${trip.currency || "RWF"}.\nPlease arrive early and keep this message for boarding. Enjoy your ride!`;
   try {
     const form = new URLSearchParams({ username, to: booking.passenger_phone, message });
     if (senderId) form.set("from", senderId);
