@@ -269,8 +269,8 @@ async function sendBookingConfirmationSms(booking: any) {
   if (!claim.data) return;
 
   const trip = booking.trip || {};
-  const agency = trip.operator?.name || "Urugendo";
-  const message = `Thank you for booking with Urugendo! Your payment is confirmed. Ticket: ${booking.booking_code || booking.short_code}. ${trip.route_from || ""} to ${trip.route_to || ""}, ${trip.travel_date || trip.date || ""} at ${String(trip.departure_time || "").slice(0,5)}. ${agency}. Keep this SMS as your ticket reference.`;
+  const agency = trip.operator?.name || "International Express";
+  const message = `INTERNATIONAL EXPRESS - TICKET CONFIRMED\nThank you for travelling with us!\nTicket: ${booking.booking_code || booking.short_code}.\nPassenger: ${booking.passenger_name || "Passenger"}.\nRoute: ${trip.route_from || ""} to ${trip.route_to || ""}.\nDate: ${trip.travel_date || trip.date || ""}.\nDeparture: ${String(trip.departure_time || "").slice(0,5)}.\nAgency: ${agency}.\nPassengers: ${booking.passenger_count || 1}.\nAmount paid: ${booking.total_amount || 0} ${trip.currency || "RWF"}.\nPlease arrive early and keep this message for boarding. Enjoy your ride!`;
   try {
     const form = new URLSearchParams({ username, to: booking.passenger_phone, message });
     if (senderId) form.set("from", senderId);
