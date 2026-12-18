@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
@@ -45,6 +46,17 @@ interface BottomNavProps { role?: UserRole }
 export function BottomNav({ role }: BottomNavProps) {
   const pathname = usePathname();
   const router = useRouter();
+
+  // Warm the three destinations used by the current workspace navigation.
+  useEffect(() => {
+    if (!pathname || pathname === "/" || pathname.startsWith("/splash") ||
+      pathname.startsWith("/user-login") || pathname.startsWith("/agency/agency-login") ||
+      pathname.startsWith("/manager") || pathname.startsWith("/founder")) return;
+    const destinations = pathname.startsWith("/agency")
+      ? agentTabs.map((tab) => tab.path)
+      : passengerTabs.map((tab) => tab.path);
+    destinations.forEach((path) => router.prefetch(path));
+  }, [pathname, router]);
 
   if (!pathname || pathname === "/" || pathname === "/agency" ||
     pathname.startsWith("/splash") || pathname.startsWith("/user-login") ||
