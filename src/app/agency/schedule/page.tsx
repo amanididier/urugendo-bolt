@@ -589,11 +589,11 @@ function AgencyScheduleContent() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-border p-4 shadow-sm space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <h3 className="text-[14px] font-extrabold text-text-primary flex items-center gap-2">
                   <Users size={16} className="text-primary" />
-                  Urugendo Subscribed Passengers
+                  Online bookings
                 </h3>
                 <div className="flex items-center gap-2">
                   {(() => {
