@@ -10,6 +10,7 @@ const MTN_BASE = Deno.env.get("MTN_BASE_URL") || (TARGET_ENV === "sandbox" ? "ht
 const SUBSCRIPTION_KEY = Deno.env.get("MTN_COLLECTION_SUBSCRIPTION_KEY");
 const API_USER_ID = Deno.env.get("MTN_API_USER_ID");
 const API_KEY = Deno.env.get("MTN_API_KEY");
+const AFRICASTALKING_BASE_URL = Deno.env.get("AFRICASTALKING_BASE_URL") || "https://api.africastalking.com";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
@@ -273,7 +274,7 @@ async function sendBookingConfirmationSms(booking: any) {
   try {
     const form = new URLSearchParams({ username, to: booking.passenger_phone, message });
     if (senderId) form.set("from", senderId);
-    const response = await fetch("https://api.africastalking.com/version1/messaging", {
+    const response = await fetch(`${AFRICASTALKING_BASE_URL.replace(/\\/$/, "")}/version1/messaging`, {
       method: "POST",
       headers: { apiKey, Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
       body: form.toString(),
