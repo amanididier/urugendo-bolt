@@ -33,6 +33,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "bookingId is required" }, { status: 400 });
     }
 
+    if (!supabaseUrl || !publishableKey || !serviceRoleKey) {
+      console.error("Agent verification server configuration is incomplete.");
+      return NextResponse.json({ error: "Payment verification is temporarily unavailable. Please contact support." }, { status: 503 });
+    }
+
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -73,7 +78,8 @@ export async function POST(request: Request) {
       .select("id")
       .maybeSingle();
     if (updateError) {
-      return NextResponse.json({ error: "Payment verification failed" }, { status: 500 });
+      console.error("Agent payment verification database update failed:", updateError);
+      return NextResponse.json({ error: "The booking could not be updated. Please try again.", details: updateError.message }, { status: 500 });
     }
     if (!confirmedRow) {
       return NextResponse.json({ error: "This booking has already been verified or is no longer awaiting verification." }, { status: 409 });
@@ -114,7 +120,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true, confirmationSmsStatus, ...(confirmationSmsError ? { confirmationSmsError } : {}) });
-  } catch {
-    return NextResponse.json({ error: "Payment verification failed" }, { status: 500 });
+  } catch (error) {
+    console.error("Unexpected agent payment verification error:", error);
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Payment verification failed" }, { status: 500 });
   }
 }
