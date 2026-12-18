@@ -1,3 +1,4 @@
+import { getCache, setCache } from "./cache";
 import { City, Operator, Route, Trip, Booking } from "./types";
 import { supabase } from "./supabase";
 
@@ -88,7 +89,7 @@ export const popularRoutes: Route[] = [
     id: "1",
     from: "Kigali",
     to: "Musanze",
-    price: 3500,
+    price: 3821,
     duration: "2h 30m",
     status: "active",
   },
@@ -127,12 +128,16 @@ export const popularRoutes: Route[] = [
 ];
 
 export async function fetchDatabaseBranches(): Promise<string[]> {
+  const cached = getCache<string[]>("database-branches");
+  if (cached) return cached;
   try {
     const { data, error } = await supabase.from("branches").select("name");
     if (error || !data || data.length === 0) {
       return ["Musanze", "Kigali", "Gicumbi", "Nyagatare", "Rubavu"];
     }
-    return data.map((b: any) => b.name);
+    const branches = data.map((b: any) => b.name);
+    setCache("database-branches", branches, 300000);
+    return branches;
   } catch {
     return ["Musanze", "Kigali", "Gicumbi", "Nyagatare", "Rubavu"];
   }
