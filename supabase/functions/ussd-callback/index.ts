@@ -39,7 +39,7 @@ function isUpcoming(trip: Trip, today: string, time: string) {
   if (trip.travel_date > today) return true;
   if (trip.travel_date < today) return false;
   const departure = String(trip.departure_time ?? "");
-  return !/^([01]\\d|2[0-3]):[0-5]\\d/.test(departure) || departure.slice(0, 5) > time;
+  return /^([01]\d|2[0-3]):[0-5]\d/.test(departure) && departure.slice(0, 5) > time;
 }
 
 function short(value: unknown, max = 15) {
