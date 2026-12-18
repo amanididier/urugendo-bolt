@@ -306,46 +306,53 @@ export async function createTrip(
   },
 ): Promise<Trip | null> {
   try {
-    let operatorId =
+    const db = getActiveSupabase();
+    const { data: authData, error: authError } = await db.auth.getUser();
+    if (authError || !authData.user) {
+      console.error("[api] createTrip: no authenticated agency session", authError?.message);
+      return null;
+    }
+
+    // Resolve the exact branch selected for this signed-in agent. Do not infer
+    // branch ownership from the route's city name: those can be different.
+    const branchContext = await resolveAgentBranchContext();
+    if (!branchContext.matched || !branchContext.branchId || !branchContext.ownershipVerified) {
+      console.error("[api] createTrip: branch context is not verified", branchContext.reason || branchContext);
+      return null;
+    }
+
+    const { data: branch, error: branchError } = await db
+      .from("branches")
+      .select("id, name, agency_name")
+      .eq("id", branchContext.branchId)
+      .maybeSingle();
+
+    if (branchError || !branch?.id || !branch.name || !branch.agency_name) {
+      console.error("[api] createTrip: assigned branch could not be loaded", branchError?.message);
+      return null;
+    }
+
+    const { data: operator, error: operatorError } = await db
+      .from("operators")
+      .select("id, name")
+      .ilike("name", branch.agency_name)
+      .maybeSingle();
+
+    if (operatorError || !operator?.id) {
+      console.error("[api] createTrip: agency operator could not be resolved", operatorError?.message);
+      return null;
+    }
+
+    const suppliedOperatorId =
       typeof tripData.operator === "object" && tripData.operator !== null
         ? tripData.operator.id
         : undefined;
-
-    if (!operatorId) {
-      // No leaked default: resolve via the logged-in agent's branch → branch.agency_name → operators.name,
-      // so a Fasta agent never schedules under Virunga.
-      let resolvedFromAgent = false;
-      try {
-        const em = typeof window !== "undefined" ? (localStorage.getItem("urugendo_agent_email") || localStorage.getItem("urugendo_user_email")) : null;
-        if (em) {
-          const { data: ar } = await getActiveSupabase().from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
-          const bid = (ar as any)?.branch_id || null;
-          if (bid) {
-            const { data: br } = await getActiveSupabase().from("branches").select("agency_name").eq("id", bid).maybeSingle();
-            const agency = (br as any)?.agency_name?.trim();
-            if (agency) {
-              const { data: op } = await getActiveSupabase().from("operators").select("id").ilike("name", agency).maybeSingle();
-              if ((op as any)?.id) { operatorId = (op as any).id as string; resolvedFromAgent = true; }
-              else {
-                // operator row missing — create would 400 otherwise; keep null and let insert fail loudly
-                operatorId = undefined;
-                resolvedFromAgent = true;
-              }
-            }
-          }
-        }
-      } catch {}
-      if (!resolvedFromAgent) {
-        // No agent session — caller should supply operator; do NOT fall back to arbitrary first row.
-        operatorId = undefined;
-      }
-      if (!operatorId) {
-        console.error("[api] createTrip: cannot resolve operator_id — Fasta/Virunga leak guard fired. Supply tripData.operator or log in as agent.");
-        return null;
-      }
+    if (suppliedOperatorId && suppliedOperatorId !== operator.id) {
+      console.error("[api] createTrip: supplied operator does not own the assigned branch");
+      return null;
     }
 
-    const resolvedFrom = tripData.from || tripData.origin || "Kigali";
+    const resolvedFrom = tripData.from || tripData.origin || branch.name;
     const resolvedTo = tripData.to || tripData.destination || "Musanze";
     const resolvedDate =
       tripData.date ||
@@ -353,19 +360,6 @@ export async function createTrip(
       new Date().toISOString().split("T")[0];
     const totalSeats = tripData.totalSeats || 36;
 
-    // Branch isolation on insert: store origin_branch_id so only this branch sees the schedule
-    let originBranchId: string | null = null;
-    try {
-      const em = typeof window !== "undefined" ? (localStorage.getItem("urugendo_agent_email") || localStorage.getItem("urugendo_user_email")) : null;
-      if (em) {
-        const { data: ar } = await getActiveSupabase().from("agency_agents").select("branch_id").eq("email", em).maybeSingle();
-        if ((ar as any)?.branch_id) originBranchId = (ar as any).branch_id;
-      }
-      if (!originBranchId && resolvedFrom) {
-        const { data: br } = await getActiveSupabase().from("branches").select("id").ilike("name", resolvedFrom).limit(1).maybeSingle();
-        if ((br as any)?.id) originBranchId = (br as any).id;
-      }
-    } catch {}
     const payload: Record<string, any> = {
       route_from: resolvedFrom,
       route_to: resolvedTo,
@@ -374,10 +368,11 @@ export async function createTrip(
       travel_date: resolvedDate,
       price: tripData.price || 2500,
       currency: tripData.currency || "RWF",
-      operator_id: operatorId || null,
-      origin_branch: resolvedFrom,
-      origin_branch_id: originBranchId,
-      branch_id: originBranchId,
+      operator_id: operator.id,
+      // RLS checks this against branches.name; it is not the route city.
+      origin_branch: branch.name,
+      origin_branch_id: branch.id,
+      branch_id: branch.id,
       total_seats: totalSeats,
       available_seats: tripData.availableSeats ?? totalSeats,
       status: "scheduled",
@@ -390,7 +385,7 @@ export async function createTrip(
     if (tripData.amenities) payload.amenities = tripData.amenities;
     if (tripData.plateNumber) payload.plate_number = tripData.plateNumber;
 
-    const { data, error } = await getActiveSupabase()
+    const { data, error } = await db
       .from("trips")
       .insert([payload])
       .select(`*, operator:operators(*)`)
