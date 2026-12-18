@@ -572,6 +572,7 @@ function AgencyScheduleContent() {
                   <Users size={16} className="text-primary" />
                   Online bookings
                 </h3>
+              </div>
               {(() => {
                 const onlineBookings = bookings.filter((booking) => bookingTripId(booking) === activeTrip.id && isVerifiedDigitalBooking(booking)).sort((a, b) => (a.passengerName || "").localeCompare(b.passengerName || ""));
                 return onlineBookings.length === 0 ? (
