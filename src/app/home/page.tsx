@@ -153,7 +153,8 @@ export default function HomePage() {
           transition={{ delay: 0.1 }}
         >
           <p className="text-[14px] text-white/70 mb-0.5">
-            {t("greeting", language)}
+            {t("greeting", language).replace(" 👋", "")}{" "}
+            <span aria-hidden="true" className="inline-block origin-[70%_70%] animate-[hand-wave_1.6s_ease-in-out_1]">👋</span>
           </p>
           <h2 className="text-[28px] font-extrabold text-white tracking-tight">
             {t("whereTo", language)}
