@@ -34,31 +34,11 @@ export default function ProfilePage() {
 
   const { unreadCount } = useNotifications();
 
-  // Profile management state
-  const [defaultMomo, setDefaultMomo] = useState("");
-  const [momoHolderName, setMomoHolderName] = useState("");
-  const [savedMomoStatus, setSavedMomoStatus] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
-
-  useEffect(() => {
-    const storedMomo =
-      localStorage.getItem("urugendo_default_momo") || userPhone || "";
-    const storedMomoName =
-      localStorage.getItem("urugendo_default_momo_name") || userName || "";
-    setDefaultMomo(storedMomo);
-    setMomoHolderName(storedMomoName);
-  }, [userPhone, userName]);
-
-  const handleSaveDefaultMomo = () => {
-    localStorage.setItem("urugendo_default_momo", defaultMomo);
-    localStorage.setItem("urugendo_default_momo_name", momoHolderName);
-    setSavedMomoStatus(true);
-    setTimeout(() => setSavedMomoStatus(false), 2500);
-  };
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,53 +155,13 @@ export default function ProfilePage() {
         </div>
       </motion.div>
 
-      {/* Apple Settings Group: Default MoMo & Password */}
+      {/* Account and app settings */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
         className="mx-5 space-y-4 mb-4"
       >
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
-          <h3 className="text-[14px] font-extrabold text-slate-900 mb-3 flex items-center gap-2">
-            <CreditCard size={17} className="text-primary" /> Default MoMo
-            Payment Info
-          </h3>
-          <div className="space-y-3">
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 block mb-1 uppercase tracking-wide">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                value={defaultMomo}
-                onChange={(e) => setDefaultMomo(e.target.value)}
-                placeholder="0788000000"
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-900 focus:outline-none focus:border-primary bg-slate-50/50"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 block mb-1 uppercase tracking-wide">
-                Registered Name
-              </label>
-              <input
-                type="text"
-                value={momoHolderName}
-                onChange={(e) => setMomoHolderName(e.target.value)}
-                placeholder="Account Holder Name"
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-900 focus:outline-none focus:border-primary bg-slate-50/50"
-              />
-            </div>
-            <button
-              onClick={handleSaveDefaultMomo}
-              className="w-full h-10 bg-primary/10 hover:bg-primary/20 text-primary rounded-xl font-bold text-[13px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              {savedMomoStatus ? <Check size={16} /> : null}
-              {savedMomoStatus ? "Saved to Autofill ✓" : "Save Default MoMo"}
-            </button>
-          </div>
-        </div>
-
         {/* Apple Style Menu List */}
         <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
           <button
