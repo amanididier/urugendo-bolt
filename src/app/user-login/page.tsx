@@ -71,7 +71,7 @@ function UserLoginContent() {
       let resolvedName = fullName.trim();
       let resolvedPhone = normalizedPhone;
       const authEmail = `${localPhone}@urugendo.rw`;
-      const legacyAuthEmail = `${phone.replace(/\\D/g, "")}@urugendo.rw`;
+      const legacyAuthEmail = `${phone.replace(/\D/g, "")}@urugendo.rw`;
       let resolvedEmail = authEmail;
 
       if (isSignUp) {
@@ -104,7 +104,7 @@ function UserLoginContent() {
           supabase.from("agency_managers").select("id").eq("email", signedInEmail).maybeSingle(),
           supabase.from("agency_agents").select("id").eq("email", signedInEmail).maybeSingle(),
           signedIn.user?.id
-            ? supabase.from("profiles").select("role").eq("id", signedIn.user.id).maybeSingle()
+            ? supabase.from("profiles").select("role, full_name, phone").eq("id", signedIn.user.id).maybeSingle()
             : Promise.resolve({ data: null }),
         ]);
         const meta = signedIn.user?.user_metadata || {};
