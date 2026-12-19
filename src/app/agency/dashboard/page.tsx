@@ -145,8 +145,11 @@ export default function AgencyDashboard() {
     found: boolean;
     booking?: ExtendedBooking;
   } | null>(null);
+  const [verifyMatches, setVerifyMatches] = useState<ExtendedBooking[]>([]);
   const [verifying, setVerifying] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerOutcome, setScannerOutcome] = useState<"idle" | "valid" | "invalid">("idle");
+  const scannerOutcomeRef = useRef<"idle" | "valid" | "invalid">("idle");
   const [scanError, setScanError] = useState("");
   const [scanMessage, setScanMessage] = useState("");
   const scannerVideoRef = useRef<HTMLVideoElement>(null);
@@ -962,19 +965,64 @@ export default function AgencyDashboard() {
   }, [searchSeat, bookings]);
 
   const handleVerifySearch = async (override?: string) => {
-    const raw = (override ?? searchSeat).trim().toUpperCase();
-    if (!raw) { setVerifyResult(null); return; }
+    const raw = (override ?? searchSeat).trim();
+    if (!raw) {
+      setVerifyResult(null);
+      setVerifyMatches([]);
+      return;
+    }
     setVerifying(true);
-    const found = bookings.find((booking) =>
-      [booking.shortCode, booking.id].some((value) => value?.toUpperCase() === raw),
-    );
-    setVerifyResult({ found: !!found, booking: found });
-    setVerifying(false);
+    setVerifyResult(null);
+    setVerifyMatches([]);
     setVerifyFocused(false);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Your agent session has expired. Please sign in again.");
+      const response = await fetch("/api/agency/scan-ticket", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "search", query: raw }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Tickets could not be searched.");
+      const matches: ExtendedBooking[] = (result.bookings || []).map((row: any) => ({
+        id: row.id,
+        shortCode: row.booking_code || row.short_code || "",
+        status: row.status,
+        payment_status: row.payment_status,
+        passengerName: row.passenger_name || "Passenger",
+        passengerPhone: row.passenger_phone || "",
+        momoName: row.momo_name || "",
+        momoNumber: row.momo_number || "",
+        seatNumber: row.seat_label || "",
+        seat: row.seat_label || "",
+        branchId: row.branch_id,
+        totalAmount: Number(row.fare_amount ?? row.total_amount ?? 0),
+        createdAt: row.created_at,
+        trip: row.trip ? {
+          id: row.trip.id,
+          from: row.trip.route_from,
+          to: row.trip.route_to,
+          departureTime: row.trip.departure_time,
+          date: row.trip.travel_date,
+          operator: row.trip.operator?.name || "",
+        } : undefined,
+      }));
+      setVerifyMatches(matches);
+      setVerifyResult(matches.length ? { found: true, booking: matches[0] } : { found: false });
+    } catch (error) {
+      setVerifyResult({ found: false });
+      setScanError(error instanceof Error ? error.message : "Tickets could not be searched.");
+    } finally {
+      setVerifying(false);
+    }
   };
 
   const handleScanQrCode = async (rawValue: string) => {
-    if (scanInProgressRef.current) return;
+    if (scanInProgressRef.current || scannerOutcomeRef.current !== "idle") return;
     scanInProgressRef.current = true;
     setVerifying(true);
     setScanError("");
@@ -1014,10 +1062,14 @@ export default function AgencyDashboard() {
       };
       setBookings((previous) => previous.map((item) => item.id === mapped.id ? { ...item, ...mapped } : item));
       setVerifyResult({ found: true, booking: mapped });
+      setVerifyMatches([mapped]);
       setSearchSeat(code);
       setScanMessage("Ticket verified for this branch and marked as used.");
-      setScannerOpen(false);
+      scannerOutcomeRef.current = "valid";
+      setScannerOutcome("valid");
     } catch (error) {
+      scannerOutcomeRef.current = "invalid";
+      setScannerOutcome("invalid");
       setScanError(error instanceof Error ? error.message : "Unable to scan this ticket.");
     } finally {
       setVerifying(false);
@@ -1045,7 +1097,10 @@ export default function AgencyDashboard() {
         scannerVideoRef.current.srcObject = stream;
         await scannerVideoRef.current.play();
         const scanFrame = async () => {
-          if (!active || !scannerVideoRef.current || detecting) { if (active) frame = requestAnimationFrame(scanFrame); return; }
+          if (!active || !scannerVideoRef.current || detecting || scannerOutcomeRef.current !== "idle") {
+            if (active && scannerOutcomeRef.current === "idle") frame = requestAnimationFrame(scanFrame);
+            return;
+          }
           detecting = true;
           try {
             const codes = await detector.detect(scannerVideoRef.current);
@@ -1267,7 +1322,7 @@ export default function AgencyDashboard() {
               <input
                 type="text"
                 value={searchSeat}
-                onChange={(event) => { setSearchSeat(event.target.value); setScanMessage(""); }}
+                onChange={(event) => { setSearchSeat(event.target.value); setScanMessage(""); setVerifyResult(null); setVerifyMatches([]); setScanError(""); }}
                 onKeyDown={(event) => event.key === "Enter" && handleVerifySearch()}
                 placeholder="Search passenger booking code"
                 className="w-full h-12 pl-10 pr-3 rounded-2xl bg-surface-secondary border border-border text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -1277,23 +1332,40 @@ export default function AgencyDashboard() {
             <button onClick={() => handleVerifySearch()} disabled={verifying || !searchSeat.trim()} className="h-12 px-4 rounded-2xl bg-primary text-white text-[12px] font-bold disabled:opacity-50 active:scale-95 transition-transform">
               {verifying ? <Loader2 size={16} className="animate-spin" /> : "Search"}
             </button>
-            <button onClick={() => { setScanError(""); setScannerOpen(true); }} className="w-12 h-12 shrink-0 rounded-2xl bg-emerald-50 text-primary border border-emerald-100 flex items-center justify-center active:scale-95 transition-transform" aria-label="Scan passenger QR code">
+            <button onClick={() => { setScanError(""); scannerOutcomeRef.current = "idle"; setScannerOutcome("idle"); setScannerOpen(true); }} className="w-12 h-12 shrink-0 rounded-2xl bg-emerald-50 text-primary border border-emerald-100 flex items-center justify-center active:scale-95 transition-transform" aria-label="Scan passenger QR code">
               <ScanLine size={21} />
             </button>
           </div>
           {scanMessage && <p className="mt-2 px-1 text-[11px] font-semibold text-emerald-700">{scanMessage}</p>}
-          {verifyResult && (
-            <div className={`mt-3 rounded-2xl border p-3 ${verifyResult.found ? "bg-emerald-50 border-emerald-200" : "bg-rose-50 border-rose-200"}`}>
-              {verifyResult.found && verifyResult.booking ? (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-slate-900 truncate">{verifyResult.booking.passengerName || "Passenger"}</p>
-                    <p className="text-[11px] text-slate-600">{verifyResult.booking.shortCode} · {verifyResult.booking.seatNumber || verifyResult.booking.seat || "Seat pending"}</p>
-                    <p className="text-[10px] font-bold text-emerald-700 uppercase mt-1">{verifyResult.booking.status === "boarded" || verifyResult.booking.status === "used" ? "Ticket used" : verifyResult.booking.payment_status === "verified" && verifyResult.booking.status === "confirmed" ? "Valid · ready for check-in" : "Payment awaiting approval"}</p>
+          {(verifyMatches.length > 0 || (verifyResult && !verifyResult.found)) && (
+            <div className="mt-3 space-y-2">
+              {verifyMatches.length > 0 ? verifyMatches.map((booking) => {
+                const isUsed = booking.status === "boarded" || booking.status === "used";
+                const isValid = booking.status === "confirmed" && booking.payment_status === "verified" && !isUsed;
+                const tone = isValid ? "bg-emerald-50 border-emerald-200" : isUsed ? "bg-slate-100 border-slate-300" : "bg-amber-50 border-amber-200";
+                const statusLabel = isUsed ? "Ticket already used" : isValid ? "Valid ticket · ready for boarding" : booking.payment_status === "submitted" ? "Payment awaiting approval" : "Not valid for boarding";
+                return (
+                  <div key={booking.id} className={`rounded-2xl border p-3 ${tone}`}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-bold text-slate-900 truncate">{booking.passengerName || "Passenger"}</p>
+                        <p className="text-[11px] font-mono font-bold text-slate-700 mt-0.5">{booking.shortCode} · {booking.seatNumber || "Seat pending"}</p>
+                        <p className="text-[11px] text-slate-600 mt-1">{booking.trip?.from || "Origin"} → {booking.trip?.to || "Destination"}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5">{booking.trip?.date || "Date unavailable"} · {booking.trip?.departureTime || "--:--"} · {booking.passengerPhone || "No phone"}</p>
+                        <p className={`text-[10px] font-extrabold uppercase mt-1 ${isValid ? "text-emerald-700" : isUsed ? "text-slate-700" : "text-amber-700"}`}>{statusLabel}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        {isValid ? <CheckCircle2 size={22} className="text-emerald-600 ml-auto" /> : isUsed ? <CheckCircle2 size={22} className="text-slate-600 ml-auto" /> : <AlertCircle size={22} className="text-amber-600 ml-auto" />}
+                        <p className="text-[11px] font-bold text-slate-800 mt-2 tabular-nums">{Number(booking.totalAmount || 0).toLocaleString("en-RW")} RWF</p>
+                      </div>
+                    </div>
                   </div>
-                  <CheckCircle2 size={22} className={verifyResult.booking.status === "boarded" ? "text-slate-800" : "text-emerald-600"} />
+                );
+              }) : (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3">
+                  <p className="text-[12px] font-semibold text-rose-700">{scanError || "No ticket found for this passenger at your branch."}</p>
                 </div>
-              ) : <p className="text-[12px] font-semibold text-rose-700">No booking found at this branch for that code.</p>}
+              )}
             </div>
           )}
         </div>
@@ -1394,16 +1466,21 @@ export default function AgencyDashboard() {
             <button onClick={() => setScannerOpen(false)} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center" aria-label="Close scanner"><X size={21} /></button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-5 pb-10">
-            <div className="relative w-full max-w-2xl aspect-[2.15/1] min-h-[220px] max-h-[360px] rounded-[28px] overflow-hidden border-2 border-emerald-400 bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)]">
+            <div className={`relative w-full max-w-[420px] aspect-square max-h-[min(78vw,420px)] rounded-[28px] overflow-hidden border-4 ${scannerOutcome === "valid" ? "border-emerald-400" : scannerOutcome === "invalid" ? "border-rose-500" : "border-white/80"} bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)] transition-colors duration-200`}>
               <video ref={scannerVideoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
-              <div className="absolute inset-5 border-2 border-white/80 rounded-2xl pointer-events-none" />
-              <div className="absolute left-5 right-5 top-1/2 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399] pointer-events-none" />
+              <div className={`absolute inset-5 border-2 rounded-2xl pointer-events-none ${scannerOutcome === "valid" ? "border-emerald-300" : scannerOutcome === "invalid" ? "border-rose-300" : "border-white/80"}`} />
+              <div className={`absolute left-5 right-5 top-1/2 h-0.5 pointer-events-none ${scannerOutcome === "valid" ? "bg-emerald-300" : scannerOutcome === "invalid" ? "bg-rose-400" : "bg-white/80"}`} />
               {verifying && <div className="absolute inset-0 bg-black/45 flex items-center justify-center"><Loader2 className="animate-spin" size={30} /></div>}
+              {scannerOutcome !== "idle" && (
+                <div className={`absolute inset-x-4 bottom-4 rounded-xl px-3 py-2 text-center text-[12px] font-extrabold ${scannerOutcome === "valid" ? "bg-emerald-500 text-white" : "bg-rose-600 text-white"}`}>
+                  {scannerOutcome === "valid" ? "VALID TICKET · CHECKED IN" : "TICKET NOT VALID"}
+                </div>
+              )}
             </div>
-            <p className="mt-5 text-[13px] font-semibold text-white/85 text-center">Hold the passenger&apos;s QR code inside the frame. It scans automatically.</p>
-            <p className="mt-1 text-[11px] text-white/55 text-center">Only valid tickets for {agentBranch} can be marked as used.</p>
+            <p className="mt-5 text-[13px] font-semibold text-white/85 text-center">Hold the passenger&apos;s QR code inside the square. It scans automatically.</p>
+            <p className="mt-1 text-[11px] text-white/55 text-center">Only verified tickets for {agentBranch} can be checked in.</p>
             {scanError && <div className="mt-4 w-full max-w-xl bg-rose-500/15 border border-rose-400/30 text-rose-100 rounded-xl p-3 text-[12px]">{scanError}</div>}
-            <button onClick={() => setScannerOpen(false)} className="mt-6 w-full max-w-xl h-12 rounded-2xl bg-white text-slate-900 font-bold text-[13px]">Close scanner</button>
+            <button onClick={() => { setScannerOpen(false); scannerOutcomeRef.current = "idle"; setScannerOutcome("idle"); }} className="mt-6 w-full max-w-xl h-12 rounded-2xl bg-white text-slate-900 font-bold text-[13px]">{scannerOutcome === "idle" ? "Close scanner" : "Done"}</button>
           </div>
         </div>
       )}
