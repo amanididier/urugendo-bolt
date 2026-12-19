@@ -25,7 +25,7 @@ Deno.serve(async (req: Request) => {
     const action = url.searchParams.get("action") || "initiate";
     const body = await req.json();
     if (action === "trips") return await listPublicTrips(body);
-    if (action === "ticket") return await getGuestTicket(body);
+    if (action === "ticket") return await getGuestTicket(body, req);
     if (action === "status") return await getGuestPaymentStatus(body);
     if (action === "agent-verify-payment") {
       const authorization = req.headers.get("authorization") || "";
@@ -367,15 +367,69 @@ async function verifyGuest(body: any) {
   if (!bookingId || guestToken.length < 40) return { error: "Ticket access is invalid." };
   const hash = await sha256(guestToken);
   const { data: booking, error } = await supabase.from("bookings")
-    .select("id, guest_token_hash, booking_code, short_code, passenger_name, passenger_phone, passenger_count, seat_label, total_amount, fare_amount, status, payment_status, confirmation_sms_status, booking_date, created_at, trip_id, branch_id, agency_id, agency_branch, momo_name, trip:trips(id,route_from,route_to,departure_time,arrival_time,travel_date,date,price,currency,plate_number,bus_type,operator:operators(name))")
+    .select("id, guest_token_hash, user_id, booking_code, short_code, passenger_name, passenger_phone, passenger_count, seat_label, total_amount, fare_amount, status, payment_status, confirmation_sms_status, booking_date, created_at, trip_id, branch_id, agency_id, agency_branch, momo_name, trip:trips(id,route_from,route_to,departure_time,arrival_time,travel_date,date,price,currency,plate_number,bus_type,operator:operators(name))")
     .eq("id", bookingId).maybeSingle();
   if (error || !booking || !booking.guest_token_hash || booking.guest_token_hash !== hash) return { error: "Ticket not found or access token is invalid." };
   return { booking };
 }
-async function getGuestTicket(body: any) {
+async function getGuestTicket(body: any, req: Request) {
   const result = await verifyGuest(body);
   if (result.error) return json({ error: result.error }, 404);
   const b = result.booking;
+
+  // If a signed-in passenger opens a valid guest ticket, associate that ticket
+  // with their account. The guest token proves ticket access; an existing
+  // account owner is never replaced.
+  const authorization = req.headers.get("authorization") || "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (bearerToken) {
+    const { data: authData, error: authError } = await supabase.auth.getUser(bearerToken);
+    const passenger = !authError ? authData.user : null;
+    if (passenger) {
+      let ownerUserId = b.user_id || null;
+      if (!ownerUserId) {
+        const { data: linked, error: linkError } = await supabase.from("bookings")
+          .update({ user_id: passenger.id })
+          .eq("id", b.id)
+          .is("user_id", null)
+          .select("user_id")
+          .maybeSingle();
+        if (linkError) {
+          console.error("Could not link opened guest ticket to passenger account:", linkError.message);
+        } else if (linked?.user_id === passenger.id) {
+          ownerUserId = passenger.id;
+        } else {
+          const { data: latestOwner } = await supabase.from("bookings")
+            .select("user_id").eq("id", b.id).maybeSingle();
+          ownerUserId = latestOwner?.user_id || null;
+        }
+      }
+
+      // Backfill a missed confirmation notice for this exact ticket, once.
+      if (ownerUserId === passenger.id && b.status === "confirmed" && b.payment_status === "verified") {
+        const { data: existing, error: existingError } = await supabase.from("notifications")
+          .select("id")
+          .eq("user_id", passenger.id)
+          .eq("booking_id", b.id)
+          .eq("type", "verification")
+          .limit(1)
+          .maybeSingle();
+        if (!existingError && !existing) {
+          const { error: insertError } = await supabase.from("notifications").insert({
+            user_id: passenger.id,
+            booking_id: b.id,
+            title: "Payment verified · Ticket confirmed",
+            message: "Your payment has been verified by the agency. Your ticket is now confirmed and ready for travel.",
+            type: "verification",
+            action_url: `/ticket/${b.id}`,
+            read: false,
+          });
+          if (insertError) console.error("Could not backfill payment verification notification:", insertError.message);
+        }
+      }
+    }
+  }
+
   return json({ booking: {
     id: b.id, bookingCode: b.booking_code, shortCode: b.short_code,
     passengerName: b.passenger_name, passengerPhone: b.passenger_phone,
