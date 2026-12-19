@@ -39,6 +39,7 @@ export default function PaymentPage() {
     language,
     userName,
     userPhone,
+    authReady,
     search,
     groupPassengers,
     setGroupPassengers,
@@ -47,10 +48,12 @@ export default function PaymentPage() {
   const [phone, setPhone] = useState(userPhone || "");
   const [momoName, setMomoName] = useState(userName || "");
 
-  // Keep the MoMo account name in sync when the signed-in profile finishes loading.
+  // Wait for Supabase session restoration before prefilling the signed-in name.
   useEffect(() => {
-    if (userName?.trim()) setMomoName(userName.trim());
-  }, [userName]);
+    if (!authReady) return;
+    const profileName = userName?.trim() || localStorage.getItem("urugendo_user_name")?.trim() || "";
+    if (profileName) setMomoName(profileName);
+  }, [authReady, userName]);
   const [state, setState] = useState<PayState>("idle");
   const [error, setError] = useState("");
   const [, setReferenceId] = useState("");
