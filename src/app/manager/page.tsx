@@ -1203,7 +1203,7 @@ export default function AgencyManagerApp() {
                 <div className="absolute -bottom-6 -right-6 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none" />
                 <div className="flex items-center justify-between relative z-10">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-white/80">
-                    {periodLabel(selectedPeriod, customDate)}&apos;s Urugendo Bookings
+                    {periodLabel(selectedPeriod, customDate)} bookings created
                   </span>
                   <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
                     <FileSpreadsheet size={16} />
@@ -1217,7 +1217,7 @@ export default function AgencyManagerApp() {
                     ? "Updating bookings across all branches…"
                     : agencyBookingsError
                       ? "Booking totals could not be loaded. Refresh to try again."
-                      : `Total bookings across all ${branches.length} agency branches`}
+                      : `Total bookings created across all ${branches.length} agency branches`}
                 </p>
               </div>
 
@@ -1232,7 +1232,7 @@ export default function AgencyManagerApp() {
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
                   <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Total revenue</p>
                   <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
-                    {statsLoading ? "…" : formatCompact(periodTotals.revenue)}
+                    {statsLoading ? "…" : `RWF ${formatCompact(periodTotals.revenue)}`}
                   </p>
                   <p className="mt-0.5 text-[10px] text-slate-400">RWF · verified + paper tickets</p>
                 </div>
