@@ -457,7 +457,8 @@ export default function TicketDetailPage() {
     }
   };
 
-  const cleanPhone = dynamicBranchPhone.replace(/\D/g, "");
+  const cleanPhone = "250796919900";
+  const supportPhone = "0796919900";
   const openWhatsApp = () => {
     const message = encodeURIComponent(
       `Hello ${operatorName}, I am inquiring about my booking ID: ${
@@ -468,7 +469,7 @@ export default function TicketDetailPage() {
   };
 
   const callAgency = () => {
-    window.open(`tel:${dynamicBranchPhone}`, "_self");
+    window.open("tel:+250796919900", "_self");
   };
 
   // High-Resolution PDF Generator
@@ -911,7 +912,7 @@ export default function TicketDetailPage() {
                     <span>{t.callAgency}</span>
                   </div>
                   <span className="text-[10px] font-mono text-slate-300">
-                    {dynamicBranchPhone}
+                    {supportPhone}
                   </span>
                 </button>
               </div>
