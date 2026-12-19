@@ -612,12 +612,12 @@ function TicketCard({
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          {booking.status === "pending" && (
+          {isPending && (
             <span className="bg-amber-50 text-amber-700 text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border border-amber-200">
               {language === "RW" ? "Biracyasuzumwa ⏳" : "Processing ⏳"}
             </span>
           )}
-          {booking.status === "confirmed" && (
+          {booking.status === "confirmed" && !isPending && (
             <span className="bg-emerald-50 text-emerald-700 text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border border-emerald-200">
               {language === "RW" ? "Byemejwe ✓" : "Confirmed ✓"}
             </span>
