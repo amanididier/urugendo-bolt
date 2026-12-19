@@ -451,22 +451,14 @@ export default function AgencyManagerApp() {
       try {
         const { start, end } = rwandaDateBounds(selectedPeriod, customDate);
         const branchIds = branches.map((branch) => branch.id).filter(Boolean);
-        const branchNames = branches.map((branch) => branch.name).filter(Boolean);
+        const branchIdSet = new Set(branchIds);
         const unique = new Map<string, any>();
-        const loadByField = async (field: "branch_id" | "agency_branch", values: string[]) => {
-          if (values.length === 0) return;
+        const pageSize = 1000;
+
+        const loadPages = async (makeQuery: (from: number, to: number) => any) => {
           let offset = 0;
-          const pageSize = 1000;
           while (true) {
-            let query = supabase
-              .from("bookings")
-              .select("id, status, payment_status, branch_id, agency_branch, created_at")
-              .gte("created_at", start)
-              .lt("created_at", end)
-              .order("created_at", { ascending: false })
-              .range(offset, offset + pageSize - 1);
-            query = values.length === 1 ? query.eq(field, values[0]) : query.in(field, values);
-            const { data, error } = await query;
+            const { data, error } = await makeQuery(offset, offset + pageSize - 1);
             if (error) throw error;
             for (const booking of data || []) {
               if (booking?.id) unique.set(booking.id, booking);
@@ -475,11 +467,45 @@ export default function AgencyManagerApp() {
             offset += pageSize;
           }
         };
-        await Promise.all([
-          loadByField("branch_id", branchIds),
-          loadByField("agency_branch", branchNames),
+
+        const baseBookings = () => supabase
+          .from("bookings")
+          .select("id, status, payment_status, branch_id, agency_id, trip_id, created_at, trip:trips(branch_id, origin_branch_id)")
+          .gte("created_at", start)
+          .lt("created_at", end)
+          .order("created_at", { ascending: false });
+
+        // Branch foreign keys are the strongest link. Also include agency-level
+        // records and bookings whose trip belongs to one of this agency's branches.
+        const [operatorResult, originTrips, assignedTrips] = await Promise.all([
+          supabase.from("operators").select("id").ilike("name", session?.agencyName || "").maybeSingle(),
+          supabase.from("trips").select("id").in("origin_branch_id", branchIds),
+          supabase.from("trips").select("id").in("branch_id", branchIds),
         ]);
-        const count = [...unique.values()].filter(isVerifiedDigitalBooking).length;
+        if (operatorResult.error) throw operatorResult.error;
+        if (originTrips.error) throw originTrips.error;
+        if (assignedTrips.error) throw assignedTrips.error;
+        const agencyId = operatorResult.data?.id as string | undefined;
+        const tripIds = [...new Set([
+          ...(originTrips.data || []).map((trip: any) => trip.id),
+          ...(assignedTrips.data || []).map((trip: any) => trip.id),
+        ].filter(Boolean))];
+
+        const queries: Array<(from: number, to: number) => any> = [
+          (from, to) => baseBookings().in("branch_id", branchIds).range(from, to),
+          ...(agencyId ? [(from: number, to: number) => baseBookings().eq("agency_id", agencyId).range(from, to)] : []),
+          ...(tripIds.length ? [(from: number, to: number) => baseBookings().in("trip_id", tripIds).range(from, to)] : []),
+        ];
+        await Promise.all(queries.map(loadPages));
+
+        const count = [...unique.values()].filter((booking) => {
+          const trip = booking.trip && typeof booking.trip === "object" ? booking.trip : {};
+          const assignedBranchId = booking.branch_id || trip.branch_id || trip.origin_branch_id;
+          const belongsToAgency = assignedBranchId
+            ? branchIdSet.has(assignedBranchId)
+            : !!agencyId && booking.agency_id === agencyId;
+          return belongsToAgency && isVerifiedDigitalBooking(booking);
+        }).length;
         if (!cancelled) setAgencyBookingCount(count);
       } catch (error) {
         console.error("[manager] agency booking totals failed:", error);
@@ -493,7 +519,7 @@ export default function AgencyManagerApp() {
     };
     void loadAgencyBookings();
     return () => { cancelled = true; };
-  }, [branches, selectedPeriod, customDate, checkingSession, statsNonce]);
+  }, [branches, selectedPeriod, customDate, checkingSession, statsNonce, session?.agencyName]);
 
   // ── Computed ───────────────────────────────────────────────────────
   // The Overall / Urugendo / Paper switch projects every displayed figure
