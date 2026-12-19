@@ -1166,15 +1166,13 @@ export default function AgencyManagerApp() {
               <PeriodSelector
                 value={selectedPeriod}
                 onChange={setSelectedPeriod}
-                customDate={customDate}
-                onCustomDateChange={setCustomDate}
               />
 
               <div className="bg-primary rounded-3xl p-5 text-white shadow-lg relative overflow-hidden">
                 <div className="absolute -bottom-6 -right-6 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none" />
                 <div className="flex items-center justify-between relative z-10">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-white/80">
-                    {periodLabel(selectedPeriod, customDate)} bookings created
+                    {periodLabel(selectedPeriod)} bookings created
                   </span>
                   <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
                     <FileSpreadsheet size={16} />
