@@ -11,6 +11,8 @@ const db = createClient(
   { auth: { autoRefreshToken: false, persistSession: false } },
 );
 
+type Period = "today" | "weekly" | "monthly";
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -40,21 +42,9 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Manager account is inactive" }, 403);
     }
 
-    const period = ["today", "monthly", "yearly", "custom"].includes(String(body.period))
-      ? String(body.period) : "today";
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
-    const anchor = period === "custom" && /^\d{4}-\d{2}-\d{2}$/.test(String(body.customDate || ""))
-      ? String(body.customDate) : today;
-    const [year, month, day] = anchor.split("-").map(Number);
-    let startDate = anchor;
-    let endDate = addDays(anchor, 1);
-    if (period === "monthly") {
-      startDate = `${year}-${String(month).padStart(2, "0")}-01`;
-      endDate = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-    } else if (period === "yearly") {
-      startDate = `${year}-01-01`;
-      endDate = `${year + 1}-01-01`;
-    }
+    const period: Period = ["today", "weekly", "monthly"].includes(String(body.period))
+      ? body.period as Period : "today";
+    const { startDate, endDate } = getKigaliPeriodBounds(period, new Date());
     const start = new Date(`${startDate}T00:00:00+02:00`).toISOString();
     const end = new Date(`${endDate}T00:00:00+02:00`).toISOString();
 
@@ -63,10 +53,14 @@ Deno.serve(async (req: Request) => {
       .select("id, name, location")
       .ilike("agency_name", manager.agency_name || "");
     if (branchesError) throw branchesError;
+
     const branchRows = branches || [];
     const branchIds = branchRows.map((branch: any) => branch.id).filter(Boolean);
     if (!branchIds.length) {
-      return json({ agencyName: manager.agency_name, bookingCount: 0, totals: emptyTotals(), branches: [] });
+      return json({
+        agencyName: manager.agency_name, period, startDate, endDate,
+        bookingCount: 0, verifiedBookingCount: 0, totals: emptyTotals(), branches: [],
+      });
     }
 
     const { data: operator, error: operatorError } = await db
@@ -76,21 +70,6 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (operatorError) throw operatorError;
     const agencyId = operator?.id || null;
-
-    const [originTripsResult, assignedTripsResult] = await Promise.all([
-      db.from("trips").select("id, price, total_seats, empty_seats, travel_date, departure_time, status, origin_branch_id, branch_id")
-        .in("origin_branch_id", branchIds),
-      db.from("trips").select("id, price, total_seats, empty_seats, travel_date, departure_time, status, origin_branch_id, branch_id")
-        .in("branch_id", branchIds),
-    ]);
-    if (originTripsResult.error) throw originTripsResult.error;
-    if (assignedTripsResult.error) throw assignedTripsResult.error;
-    const allTripsById = new Map<string, any>();
-    for (const trip of [...(originTripsResult.data || []), ...(assignedTripsResult.data || [])]) {
-      if (trip?.id) allTripsById.set(trip.id, trip);
-    }
-    const allTrips = [...allTripsById.values()];
-    const allTripIds = allTrips.map((trip) => trip.id);
 
     const loadPages = async (makeQuery: (from: number, to: number) => any) => {
       const rows: any[] = [];
@@ -106,81 +85,92 @@ Deno.serve(async (req: Request) => {
       return rows;
     };
 
-    const countQueries = [
+    // Load trips only to resolve older bookings that predate branch_id on bookings.
+    const [originTrips, assignedTrips] = await Promise.all([
+      loadPages((from, to) => db.from("trips")
+        .select("id, origin_branch_id, branch_id")
+        .in("origin_branch_id", branchIds).range(from, to)),
+      loadPages((from, to) => db.from("trips")
+        .select("id, origin_branch_id, branch_id")
+        .in("branch_id", branchIds).range(from, to)),
+    ]);
+    const tripById = new Map<string, any>();
+    for (const trip of [...originTrips, ...assignedTrips]) if (trip?.id) tripById.set(trip.id, trip);
+    const tripIds = [...tripById.keys()];
+
+    // Query by agency, branch, and trip to include older records with incomplete
+    // foreign keys, then deduplicate by booking ID before aggregating.
+    const bookingQueries = [
       loadPages((from, to) => db.from("bookings")
-        .select("id, branch_id, agency_id, trip_id, created_at")
+        .select("id, branch_id, agency_id, trip_id, agency_branch, status, payment_status, passenger_count, fare_amount, total_amount, created_at")
         .gte("created_at", start).lt("created_at", end)
         .in("branch_id", branchIds).range(from, to)),
-      ...(allTripIds.length ? [loadPages((from, to) => db.from("bookings")
-        .select("id, branch_id, agency_id, trip_id, created_at")
-        .gte("created_at", start).lt("created_at", end)
-        .in("trip_id", allTripIds).range(from, to))] : []),
       ...(agencyId ? [loadPages((from, to) => db.from("bookings")
-        .select("id, branch_id, agency_id, trip_id, created_at")
+        .select("id, branch_id, agency_id, trip_id, agency_branch, status, payment_status, passenger_count, fare_amount, total_amount, created_at")
         .gte("created_at", start).lt("created_at", end)
         .eq("agency_id", agencyId).range(from, to))] : []),
+      ...(tripIds.length ? [loadPages((from, to) => db.from("bookings")
+        .select("id, branch_id, agency_id, trip_id, agency_branch, status, payment_status, passenger_count, fare_amount, total_amount, created_at")
+        .gte("created_at", start).lt("created_at", end)
+        .in("trip_id", tripIds).range(from, to))] : []),
     ];
-    const countResults = await Promise.all(countQueries);
+    const bookingResults = await Promise.all(bookingQueries);
     const uniqueBookings = new Map<string, any>();
-    for (const rows of countResults) for (const booking of rows) {
-      if (booking?.id) uniqueBookings.set(booking.id, booking);
+    for (const rows of bookingResults) {
+      for (const booking of rows) if (booking?.id) uniqueBookings.set(booking.id, booking);
     }
+
     const branchIdSet = new Set(branchIds);
-    const tripIdSet = new Set(allTripIds);
-    const bookingCount = [...uniqueBookings.values()].filter((booking) =>
-      (booking.branch_id && branchIdSet.has(booking.branch_id)) ||
-      (booking.trip_id && tripIdSet.has(booking.trip_id)) ||
-      (!booking.branch_id && !booking.trip_id && agencyId && booking.agency_id === agencyId)
-    ).length;
-
-    const selectedTrips = allTrips.filter((trip) =>
-      trip.status !== "cancelled" && trip.travel_date >= startDate && trip.travel_date < endDate
-    );
-    const selectedTripIds = selectedTrips.map((trip) => trip.id);
-    const chartBookings = selectedTripIds.length
-      ? await loadPages((from, to) => db.from("bookings")
-        .select("id, trip_id, status, payment_status, fare_amount, total_amount, passenger_count")
-        .in("trip_id", selectedTripIds).range(from, to))
-      : [];
-
-    const digitalByTrip = new Map<string, { passengers: number; revenue: number }>();
-    for (const booking of chartBookings) {
-      const status = String(booking.status || "").toLowerCase();
-      if (status === "cancelled" || status === "rejected") continue;
-      const payment = String(booking.payment_status || "").toLowerCase();
-      if (!(status === "confirmed" || status === "boarded" || payment === "verified")) continue;
-      const previous = digitalByTrip.get(booking.trip_id) || { passengers: 0, revenue: 0 };
-      previous.passengers += Math.max(1, Number(booking.passenger_count) || 1);
-      previous.revenue += Number(booking.fare_amount) || Number(booking.total_amount) || 0;
-      digitalByTrip.set(booking.trip_id, previous);
-    }
-
+    const branchByName = new Map<string, string>();
     const branchStats = new Map<string, any>();
     for (const branch of branchRows) {
       branchStats.set(branch.id, {
-        branchId: branch.id, name: branch.name, passengers: 0, revenue: 0,
-        urugendoPassengers: 0, urugendoRevenue: 0, paperPassengers: 0, paperRevenue: 0,
+        branchId: branch.id,
+        name: branch.name,
+        passengers: 0,
+        revenue: 0,
+        urugendoPassengers: 0,
+        urugendoRevenue: 0,
+        paperPassengers: 0,
+        paperRevenue: 0,
+        verifiedBookings: 0,
       });
+      for (const name of [branch.name, branch.location]) {
+        const normalized = normalizeBranchName(name);
+        if (normalized && !branchByName.has(normalized)) branchByName.set(normalized, branch.id);
+      }
     }
 
-    const nowDate = new Date();
-    for (const trip of selectedTrips) {
-      const branchId = trip.origin_branch_id || trip.branch_id;
-      const stats = branchStats.get(branchId);
+    let verifiedBookingCount = 0;
+    for (const booking of uniqueBookings.values()) {
+      let branchId = booking.branch_id && branchIdSet.has(booking.branch_id)
+        ? booking.branch_id : null;
+      if (!branchId && booking.trip_id) {
+        const trip = tripById.get(booking.trip_id);
+        const candidate = trip?.origin_branch_id || trip?.branch_id;
+        if (candidate && branchIdSet.has(candidate)) branchId = candidate;
+      }
+      if (!branchId && booking.agency_branch) {
+        branchId = branchByName.get(normalizeBranchName(booking.agency_branch)) || null;
+      }
+
+      const status = String(booking.status || "").toLowerCase();
+      const paymentStatus = String(booking.payment_status || "").toLowerCase();
+      const verified = paymentStatus === "verified" && status !== "cancelled" && status !== "rejected";
+      if (!verified) continue;
+
+      // Exclude bookings that cannot safely be attributed to one of this agency's branches.
+      const stats = branchId ? branchStats.get(branchId) : null;
       if (!stats) continue;
-      const digital = digitalByTrip.get(trip.id) || { passengers: 0, revenue: 0 };
-      const departure = parseDeparture(trip.travel_date, trip.departure_time);
-      const departed = !!departure && nowDate.getTime() >= departure.getTime();
-      const paperPassengers = departed
-        ? Math.max(0, (Number(trip.total_seats) || 0) - (Number(trip.empty_seats) || 0) - digital.passengers)
-        : 0;
-      const paperRevenue = paperPassengers * (Number(trip.price) || 0);
-      stats.urugendoPassengers += digital.passengers;
-      stats.urugendoRevenue += digital.revenue;
-      stats.paperPassengers += paperPassengers;
-      stats.paperRevenue += paperRevenue;
-      stats.passengers += digital.passengers + paperPassengers;
-      stats.revenue += digital.revenue + paperRevenue;
+
+      const passengers = Math.max(1, Number(booking.passenger_count) || 1);
+      const revenue = Math.max(0, Number(booking.fare_amount ?? booking.total_amount) || 0);
+      stats.passengers += passengers;
+      stats.revenue += revenue;
+      stats.urugendoPassengers += passengers;
+      stats.urugendoRevenue += revenue;
+      stats.verifiedBookings += 1;
+      verifiedBookingCount += 1;
     }
 
     const branchStatsRows = [...branchStats.values()];
@@ -189,8 +179,9 @@ Deno.serve(async (req: Request) => {
       revenue: sum.revenue + row.revenue,
       urugendoPassengers: sum.urugendoPassengers + row.urugendoPassengers,
       urugendoRevenue: sum.urugendoRevenue + row.urugendoRevenue,
-      paperPassengers: sum.paperPassengers + row.paperPassengers,
-      paperRevenue: sum.paperRevenue + row.paperRevenue,
+      paperPassengers: 0,
+      paperRevenue: 0,
+      verifiedBookings: sum.verifiedBookings + row.verifiedBookings,
     }), emptyTotals());
 
     return json({
@@ -198,7 +189,8 @@ Deno.serve(async (req: Request) => {
       period,
       startDate,
       endDate,
-      bookingCount,
+      bookingCount: uniqueBookings.size,
+      verifiedBookingCount,
       totals,
       branches: branchStatsRows,
     });
@@ -209,29 +201,33 @@ Deno.serve(async (req: Request) => {
 });
 
 function emptyTotals() {
-  return { passengers: 0, revenue: 0, urugendoPassengers: 0, urugendoRevenue: 0, paperPassengers: 0, paperRevenue: 0 };
+  return {
+    passengers: 0, revenue: 0, urugendoPassengers: 0, urugendoRevenue: 0,
+    paperPassengers: 0, paperRevenue: 0, verifiedBookings: 0,
+  };
+}
+function normalizeBranchName(value: unknown) {
+  return String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
 }
 function addDays(date: string, days: number) {
   const [year, month, day] = date.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
-function parseDeparture(date: string, time: string | null) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return null;
-  const raw = String(time || "00:00").trim();
-  let hours = 0;
-  let minutes = 0;
-  const ampm = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
-  const hm = raw.match(/(\d{1,2}):(\d{2})/);
-  if (ampm) {
-    hours = Number(ampm[1]);
-    minutes = Number(ampm[2]);
-    if (ampm[3].toUpperCase() === "PM" && hours < 12) hours += 12;
-    if (ampm[3].toUpperCase() === "AM" && hours === 12) hours = 0;
-  } else if (hm) {
-    hours = Number(hm[1]);
-    minutes = Number(hm[2]);
+function getKigaliPeriodBounds(period: Period, now: Date) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(now);
+  const [year, month, day] = today.split("-").map(Number);
+  if (period === "weekly") {
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const mondayOffset = (weekday + 6) % 7;
+    const startDate = addDays(today, -mondayOffset);
+    return { startDate, endDate: addDays(startDate, 7) };
   }
-  return new Date(`${date}T${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00+02:00`);
+  if (period === "monthly") {
+    const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+    const endDate = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+    return { startDate, endDate };
+  }
+  return { startDate: today, endDate: addDays(today, 1) };
 }
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
