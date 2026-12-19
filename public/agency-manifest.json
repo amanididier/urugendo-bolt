@@ -1,0 +1,25 @@
+{
+  "id": "/agency",
+  "name": "Urugendo Agency",
+  "short_name": "Urugendo Agency",
+  "description": "Agency operations, schedules and passenger journeys",
+  "start_url": "/agency",
+  "scope": "/agency",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7FAF8",
+  "theme_color": "#00B85C",
+  "categories": [
+    "business",
+    "productivity",
+    "travel"
+  ],
+  "icons": [
+    {
+      "src": "/urugendo-agency-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -22,7 +22,7 @@ export default function WaitlistPage() {
   return (
     <div className="bg-white min-h-screen pb-[88px]">
       {/* Header */}
-      <div className="pt-[60px] px-5 pb-6 bg-primary rounded-b-[28px]">
+      <div className="pt-[40px] px-5 pb-6 bg-primary rounded-b-[28px]">
         <button 
           onClick={() => router.back()}
           className="flex items-center gap-2 text-white/80 mb-4"

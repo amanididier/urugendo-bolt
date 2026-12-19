@@ -1,144 +1,153 @@
 "use client";
 
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { useApp } from '@/context/app-context';
-import { t } from '@/lib/translations';
-import Image from 'next/image';
-import { ArrowRight } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { useApp } from "@/context/app-context";
+import { t } from "@/lib/translations";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 
 export default function SplashScreen() {
   const router = useRouter();
   const { language, setLanguage, setUserRole } = useApp();
 
+  // PWA Install Prompt state
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [installHelp, setInstallHelp] = useState("");
+  const [isOpeningBuy, setIsOpeningBuy] = useState(false);
+
   const continueAsPassenger = () => {
-    if (typeof window !== 'undefined') localStorage.setItem('urugendo_role', 'passenger');
-    setUserRole('passenger');
-    router.push('/home');
+    if (typeof window !== "undefined")
+      localStorage.setItem("urugendo_role", "passenger");
+    setUserRole("passenger");
+    router.push("/home");
+  };
+
+  // Listen for the beforeinstallprompt event
+  useEffect(() => {
+    // Warm the passenger search homepage before the user taps Buy Ticket.
+    router.prefetch("/home");
+
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as any);
+
+    };
+
+    const handleAppInstalled = () => {
+
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    // Cleanup on unmount
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      setDeferredPrompt(null);
+      return;
+    }
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    setInstallHelp(isIos
+      ? (language === "RW" ? "Kanda Share muri Safari, uhitemo Add to Home Screen." : "In Safari, tap Share, then Add to Home Screen.")
+      : (language === "RW" ? "Fungura menu ya browser uhitemo Install app cyangwa Add to Home Screen." : "Use your browser menu and choose Install app or Add to Home Screen."));
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0A1A12]">
-      {/* Background image */}
+    <div className="relative w-full h-[100dvh] overflow-hidden bg-[#0A1A12] touch-pan-y">
       <motion.div
-        initial={{ scale: 1.1 }}
+        initial={{ scale: 1.05 }}
         animate={{ scale: 1 }}
-        transition={{ duration: 8, ease: 'easeOut' }}
-        className="absolute inset-0"
-        style={{
-          backgroundImage:
-            'url(https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=900&q=85)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      />
-      {/* Dark gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/80" />
-      {/* Green glow */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-[55%]"
-        style={{
-          background:
-            'linear-gradient(to top, rgba(0,184,92,0.4) 0%, rgba(0,184,92,0.08) 50%, transparent 100%)',
-        }}
-      />
+        transition={{ duration: 4, ease: "easeOut" }}
+        className="absolute inset-0 bg-[#0A1A12]"
+      >
+        <Image
+          src="/passenger-onboarding -overall.jpeg"
+          alt={language === "RW" ? "Urugendo — urugendo rworoshye" : "Urugendo — easier bus journeys"}
+          fill
+          priority
+          sizes="100vw"
+          quality={75}
+          className="object-cover opacity-100"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A1A12]/70 via-transparent to-transparent" />
+      </motion.div>
 
-      {/* Content */}
-      <div className="relative z-10 flex flex-col h-full px-6 pt-[64px] pb-8">
-        {/* Language toggle */}
-        <div className="self-end flex items-center glass-dark rounded-full p-1 border border-white/10">
-          <button
-            onClick={() => setLanguage('EN')}
-            className={`px-4 py-1.5 rounded-full text-[13px] font-bold transition-all ${
-              language === 'EN' ? 'bg-primary text-white' : 'text-white/70'
-            }`}
-          >
-            EN
-          </button>
-          <button
-            onClick={() => setLanguage('RW')}
-            className={`px-4 py-1.5 rounded-full text-[13px] font-bold transition-all ${
-              language === 'RW' ? 'bg-primary text-white' : 'text-white/70'
-            }`}
-          >
-            RW
-          </button>
-        </div>
-
-        {/* Branding */}
-        <div className="mt-auto">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.6, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.6, type: 'spring', stiffness: 200 }}
-            className="mb-5"
-          >
-            <div className="w-[84px] h-[84px] rounded-[24px] bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center shadow-primary border border-white/20 p-1.5">
+      <div className="relative z-20 flex h-full min-h-0 flex-col px-5 pt-[calc(env(safe-area-inset-top)+1.75rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-6 sm:pt-10 sm:pb-6 text-white">
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md overflow-hidden ring-1 ring-white/30">
               <Image
-                src="https://assets.kiloapps.io/user_465c60a0-3d95-4712-ac67-4db616199442/5acef383-25d7-4044-8ec7-b13e367e211c/e80493e1-eb86-4e45-bc74-de15449a3015.jpg"
-                alt="Urugendo Logo"
-                width={68}
-                height={68}
-                className="rounded-[18px]"
+                src="/urugendo-transparent-brand-logo.svg"
+                alt="Urugendo"
+                width={34}
+                height={34}
+                priority
+                className="object-contain"
               />
             </div>
-          </motion.div>
+            <span className="font-extrabold tracking-tight text-lg">
+              Urugendo
+            </span>
+          </div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35, duration: 0.5 }}
-            className="text-white text-[42px] font-extrabold leading-[1.05] mb-1 tracking-tight"
-          >
-            Urugendo<span className="text-accent">.</span>
-          </motion.h1>
+          <div className="flex bg-white/10 backdrop-blur-md p-1 rounded-full border border-white/15">
+            {(["EN", "RW"] as const).map((lang) => (
+              <button
+                key={lang}
+                onClick={() => setLanguage(lang)}
+                className={`px-3 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                  language === lang
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-white/70 hover:text-white"
+                }`}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+        </div>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.45, duration: 0.5 }}
-            className="text-white/80 text-[15px] mb-8 flex items-center gap-1.5"
-          >
-            <span>📍</span> {t('tagline', language)}
-          </motion.p>
+        <div className="flex min-h-0 flex-1 flex-col items-start justify-between gap-5 pt-[clamp(1.5rem,6vh,3.5rem)] pb-[clamp(2rem,5vh,3rem)] text-left sm:gap-7">
+          <div className="w-full max-w-xl space-y-2 sm:space-y-3">
+            <h1 className="text-balance text-left text-[clamp(1.45rem,5.5vw,2rem)] font-black leading-[1.12] tracking-tight drop-shadow-lg">
+              {language === "RW" ? <>Hehe no gutonda<br />imirongo</> : "Say goodbye to queues"}
+            </h1>
+          </div>
 
-          {/* Continue as Passenger */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 0.5 }}
-            className="space-y-2.5 mb-4"
-          >
-            <motion.button
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-              onClick={continueAsPassenger}
-              className="w-full flex items-center justify-center gap-2 p-4 rounded-2xl bg-primary active:scale-[0.98] transition-transform text-white font-bold text-[16px] shadow-lg"
+          <div className="w-full max-w-md space-y-3 pt-1 mt-auto">
+            <button
+              onClick={() => {
+                if (isOpeningBuy) return;
+                if (typeof navigator !== "undefined") navigator.vibrate?.(18);
+                setIsOpeningBuy(true);
+                router.push("/home");
+              }}
+              disabled={isOpeningBuy}
+              className="w-full min-h-13 bg-primary text-white font-extrabold text-[15px] rounded-2xl shadow-lg shadow-primary/30 flex items-center justify-center gap-2.5 active:scale-[0.97] active:brightness-95 transition-[transform,filter,opacity] duration-150 disabled:opacity-80 cursor-pointer"
             >
-              Book a Ticket
-              <ArrowRight size={20} />
-            </motion.button>
-          </motion.div>
+              <span>{isOpeningBuy ? (language === "RW" ? "Birafunguka..." : "Opening...") : (language === "RW" ? "Gura itike" : "Buy ticket")}</span>
+              <ArrowRight size={18} />
+            </button>
+            <button
+              onClick={handleInstallApp}
+              className="w-full min-h-13 bg-white/10 border border-white/25 text-white font-extrabold text-[15px] rounded-2xl flex items-center justify-center gap-2.5 active:scale-[0.97] active:brightness-110 transition-[transform,filter] duration-150 cursor-pointer"
+            >
+              <span>{language === "RW" ? "Downloading app" : "Download app"}</span>
+              <ArrowRight size={18} />
+            </button>
+          </div>
 
-          <motion.button
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.1, duration: 0.3 }}
-            onClick={() => router.push('/login?role=agency')}
-            className="block mx-auto text-white/30 text-[11px] hover:text-white/50 transition-colors mb-2"
-          >
-            Sign in as Agency
-          </motion.button>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 1.2, duration: 0.3 }}
-            className="text-center text-white/40 text-[12px]"
-          >
-            {t('madeWith', language)}
-          </motion.p>
+          {installHelp && <p className="max-w-md text-center text-xs text-white/90">{installHelp}</p>}
         </div>
       </div>
     </div>

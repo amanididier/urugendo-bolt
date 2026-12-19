@@ -1,0 +1,5 @@
+[functions.ussd-callback]
+verify_jwt = false
+
+[functions.manager-dashboard-stats]
+verify_jwt = false

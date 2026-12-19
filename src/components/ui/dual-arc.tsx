@@ -1,0 +1,1 @@
+export { DualArc } from "@/components/loading-ui/dual-arc";

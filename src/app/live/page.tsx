@@ -27,7 +27,7 @@ export default function LivePage() {
   return (
     <div className="bg-white pb-[100px]">
       {/* Header */}
-      <div className="bg-primary pt-[60px] px-5 pb-7 rounded-b-[28px]">
+      <div className="bg-primary pt-[40px] px-5 pb-7 rounded-b-[28px]">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
             <Radio size={24} className="text-white" />
