@@ -31,6 +31,7 @@ import {
   getStoredManager,
 } from "@/lib/managerAuth";
 import { repairAgentBranchOwnership, clearUrugendoSweepableStorage } from "@/lib/api";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 
 interface OperatorOption {
   id: string;
@@ -1034,14 +1035,17 @@ function LoginContent() {
               : "bg-gray-100 text-gray-400 cursor-not-allowed shadow-none"
           }`}
         >
-          {loading
-            ? isSignUp
-              ? "Registering..."
-              : "Signing in..."
-            : isSignUp
-              ? "Create Agent Account"
-              : "Sign In to Branch"}
-          <ArrowRight size={18} />
+          {loading ? (
+            <>
+              <DualArc className="size-5 border-[2px] text-current" style={{ "--duration": "0.8s" } as React.CSSProperties} />
+              <span>{isSignUp ? "Registering..." : "Signing in..."}</span>
+            </>
+          ) : (
+            <>
+              <span>{isSignUp ? "Create Agent Account" : "Sign In to Branch"}</span>
+              <ArrowRight size={18} />
+            </>
+          )}
         </button>
       </div>
 
