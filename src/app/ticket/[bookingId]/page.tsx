@@ -14,6 +14,7 @@ import {
   AlertCircle,
   CheckCircle2,
   XCircle,
+  X,
   Copy,
   Check,
   Download,
@@ -169,11 +170,23 @@ function getTerminalName(city?: string): string {
   return `${getCityName(city)} Central Terminal`;
 }
 
+function saveTicketSnapshot(booking: Booking) {
+  if (typeof window === "undefined" || !booking?.id) return;
+  try {
+    const snapshot = { ...booking, passengerPhone: undefined, momoAccountName: undefined };
+    localStorage.setItem(`urugendo_saved_ticket_${booking.id}`, JSON.stringify(snapshot));
+    const savedIds = JSON.parse(localStorage.getItem("urugendo_saved_ticket_ids") || "[]") as string[];
+    localStorage.setItem("urugendo_saved_ticket_ids", JSON.stringify([booking.id, ...savedIds.filter((id) => id !== booking.id)].slice(0, 30)));
+  } catch (error) {
+    console.warn("[ticket] unable to save local ticket copy:", error);
+  }
+}
+
 export default function TicketDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [guestToken, setGuestToken] = useState('');
-  const { language } = useApp();
+  const { language, isLoggedIn } = useApp();
 
   const langKey = language === "RW" ? "rw" : "en";
   const t = translations[langKey];
@@ -191,6 +204,7 @@ export default function TicketDetailPage() {
   const [shared, setShared] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showSaveReminder, setShowSaveReminder] = useState(false);
+  const [showAccountPrompt, setShowAccountPrompt] = useState(false);
 
   // Dynamic branch contact phone state
   const [dynamicBranchPhone, setDynamicBranchPhone] = useState(DEFAULT_PHONE);
@@ -207,6 +221,43 @@ export default function TicketDetailPage() {
     localStorage.setItem(reminderKey, "true");
     setShowSaveReminder(true);
   }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative]);
+
+  useEffect(() => {
+    if (!booking || !ticketStatusAuthoritative || isLoggedIn || showSaveReminder) return;
+    const status = String(booking.status || "").toLowerCase();
+    if (!["confirmed", "active", "upcoming"].includes(status) || booking.payment_status !== "verified") return;
+
+    const seenKey = `urugendo_account_prompt_seen_${booking.id}`;
+    if (localStorage.getItem(seenKey)) return;
+    localStorage.setItem(seenKey, "true");
+
+    let promptState = { completedTickets: 0, dismissals: 0, lastPromptAtTicket: 0 };
+    try {
+      const stored = localStorage.getItem("urugendo_account_prompt_state_v1");
+      if (stored) promptState = { ...promptState, ...JSON.parse(stored) };
+    } catch {}
+    promptState.completedTickets += 1;
+    const ticketsSinceLastPrompt = promptState.completedTickets - promptState.lastPromptAtTicket;
+    const shouldPrompt =
+      (promptState.dismissals === 0 && promptState.completedTickets === 1) ||
+      (promptState.dismissals === 1 && ticketsSinceLastPrompt >= 1) ||
+      (promptState.dismissals >= 2 && ticketsSinceLastPrompt >= 3);
+
+    if (shouldPrompt) {
+      promptState.lastPromptAtTicket = promptState.completedTickets;
+      setShowAccountPrompt(true);
+    }
+    localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(promptState));
+  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative, isLoggedIn, showSaveReminder]);
+
+  const dismissAccountPrompt = () => {
+    try {
+      const state = JSON.parse(localStorage.getItem("urugendo_account_prompt_state_v1") || "{}");
+      state.dismissals = Number(state.dismissals || 0) + 1;
+      localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(state));
+    } catch {}
+    setShowAccountPrompt(false);
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -237,6 +288,7 @@ export default function TicketDetailPage() {
         const refreshed = await fetchBookingById(bookingId).catch(() => null);
         if (refreshed) {
           setBooking(refreshed);
+          saveTicketSnapshot(refreshed);
         } else {
           setBooking((current) => current ? {
             ...current,
@@ -263,6 +315,7 @@ export default function TicketDetailPage() {
           const { data: guestData, error: guestError } = await supabase.functions.invoke('guest-checkout?action=ticket', { body: { bookingId, guestToken } });
           if (!guestError && guestData?.booking) {
             found = mapGuestBooking(guestData.booking);
+            saveTicketSnapshot(found);
             setTicketStatusAuthoritative(true);
           }
         } else {
@@ -282,6 +335,11 @@ export default function TicketDetailPage() {
         }
 
         if (!found) {
+          const savedTicket = localStorage.getItem(`urugendo_saved_ticket_${bookingId}`);
+          if (savedTicket) found = JSON.parse(savedTicket) as Booking;
+        }
+
+        if (!found) {
           const latest = localStorage.getItem("latest_booking");
           if (latest) {
             const parsed: Booking = JSON.parse(latest);
@@ -293,6 +351,7 @@ export default function TicketDetailPage() {
 
         if (found) {
           setBooking(found);
+          if (found.payment_status === "verified") saveTicketSnapshot(found);
 
           // Batch 3: look up real branch phone from the branches table.
           // booking.branchId is populated by formatBookingData in api.ts.
@@ -343,7 +402,9 @@ export default function TicketDetailPage() {
             { body: { bookingId, guestToken } },
           );
           if (!cancelled && !ticketError && ticketData?.booking) {
-            setBooking(mapGuestBooking(ticketData.booking));
+            const updatedBooking = mapGuestBooking(ticketData.booking);
+            setBooking(updatedBooking);
+            saveTicketSnapshot(updatedBooking);
             setTicketStatusAuthoritative(true);
           }
           return;
@@ -1054,6 +1115,24 @@ export default function TicketDetailPage() {
             </button>
             <button onClick={() => setShowSaveReminder(false)}
               className="mt-2 h-11 w-full rounded-2xl bg-slate-100 text-[13px] font-bold text-slate-600 transition active:scale-[0.98]">{t.saveReminderLater}</button>
+          </motion.div>
+        </div>
+      )}
+
+      {showAccountPrompt && !isLoggedIn && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/45 px-5 py-8 backdrop-blur-sm">
+          <motion.div initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="relative w-full max-w-sm rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl"
+            role="dialog" aria-modal="true" aria-labelledby="account-prompt-title">
+            <button type="button" aria-label="Close" onClick={dismissAccountPrompt}
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-800"><X size={18} /></button>
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#087A43]"><ShieldCheck size={25} /></div>
+            <h2 id="account-prompt-title" className="pr-7 text-[19px] font-extrabold tracking-tight text-[#087A43]">Keep your journeys together</h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Create an account or log in to keep track of your tickets and make future journeys easier. You can also continue as a guest.</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => router.push("/user-login?mode=signup")} className="h-11 rounded-xl border border-slate-900 bg-white text-[13px] font-extrabold text-slate-900 transition hover:bg-slate-50">Sign Up</button>
+              <button type="button" onClick={() => router.push("/user-login?mode=signin")} className="h-11 rounded-xl bg-[#087A43] text-[13px] font-extrabold text-white transition hover:bg-[#066638]">Log In</button>
+            </div>
           </motion.div>
         </div>
       )}
