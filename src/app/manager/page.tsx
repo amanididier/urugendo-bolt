@@ -1239,11 +1239,11 @@ export default function AgencyManagerApp() {
                   </div>
                 </div>
                 <h2 className="text-3xl font-black mt-2 relative z-10">
-                  {agencyBookingsLoading ? "—" : agencyBookingCount === null ? "—" : agencyBookingCount.toLocaleString()}
+                  {agencyBookingsLoading ? <DualArc className="size-7 border-[3px] text-white" /> : agencyBookingCount === null ? "—" : agencyBookingCount.toLocaleString()}
                 </h2>
                 <p className="text-[11px] text-white/80 mt-1 relative z-10">
                   {agencyBookingsLoading
-                    ? "Loading bookings across all branches…"
+                    ? "Updating bookings across all branches…"
                     : agencyBookingsError
                       ? "Booking totals could not be loaded. Refresh to try again."
                       : `Total bookings across all ${branches.length} agency branches`}
