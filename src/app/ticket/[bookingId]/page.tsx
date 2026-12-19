@@ -1160,21 +1160,7 @@ export default function TicketDetailPage() {
         </div>
       )}
 
-      {/* About & Support Info */}
-      <div className="max-w-md mx-auto px-3.5 mt-3 space-y-3">
-        {!isPending && (
-          <div className="bg-blue-50/70 border border-blue-100 rounded-2xl p-3.5 space-y-1">
-            <div className="flex items-center gap-1.5 text-blue-800 font-bold text-[13px]">
-              <Info size={15} className="text-blue-600" />
-              <span>{t.aboutTrip}</span>
-            </div>
-            <p className="text-[11.5px] text-blue-700/90 leading-relaxed">
-              {t.tripDescription}
-            </p>
-          </div>
-        )}
 
-      </div>
     </div>
   );
 }
