@@ -78,7 +78,8 @@ function UserLoginContent() {
 
       const resolvedName = fullName.trim() || `Traveler ${localPhone.slice(-4)}`;
       const authEmail = `${localPhone}@urugendo.rw`;
-      const resolvedEmail = authEmail;
+      const legacyAuthEmail = `${phone.replace(/\D/g, "")}@urugendo.rw`;
+      let resolvedEmail = authEmail;
 
       if (isSignUp) {
         const { error: signUpErr } = await supabase.auth.signUp({
@@ -88,10 +89,18 @@ function UserLoginContent() {
         });
         if (signUpErr) throw signUpErr;
       } else {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({
+        let { error: signInErr } = await supabase.auth.signInWithPassword({
           email: authEmail,
           password,
         });
+        if (signInErr && legacyAuthEmail !== authEmail) {
+          const legacySignIn = await supabase.auth.signInWithPassword({
+            email: legacyAuthEmail,
+            password,
+          });
+          signInErr = legacySignIn.error;
+          if (!signInErr) resolvedEmail = legacyAuthEmail;
+        }
         if (signInErr) throw signInErr;
       }
 
@@ -170,7 +179,7 @@ function UserLoginContent() {
             {isSignUp
               ? language === "RW"
                 ? "Fungura Konti ya Urugendo"
-                : "Create Urugendo Account"
+                : "Create Account"
               : language === "RW"
                 ? "Murakaza Neza"
                 : "Welcome Back"}
@@ -199,7 +208,7 @@ function UserLoginContent() {
           {isSignUp && (
             <div>
               <label className="text-[12px] font-bold text-slate-700 block mb-1">
-                {language === "RW" ? "Amazina Yose" : "Full Names"}
+                {language === "RW" ? "Amazina Yose" : "Full Name"}
               </label>
               <div className="relative">
                 <User
@@ -277,7 +286,7 @@ function UserLoginContent() {
               : isSignUp
                 ? language === "RW"
                   ? "Arangiza Kwiyandikisha"
-                  : "Complete Sign Up"
+                  : "Create Account"
                 : language === "RW"
                   ? "Injira"
                   : "Sign In"}
