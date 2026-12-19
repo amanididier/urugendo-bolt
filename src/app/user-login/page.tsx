@@ -3,7 +3,7 @@
 import { useState, Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, X, User, Lock } from "lucide-react";
+import { ArrowRight, X, User, Lock, ShieldCheck } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/translations";
@@ -35,7 +35,6 @@ function UserLoginContent() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -66,12 +65,6 @@ function UserLoginContent() {
 
       if (password.length < 6) {
         setError("Password must be at least 6 characters.");
-        setLoading(false);
-        return;
-      }
-
-      if (isSignUp && password !== confirmPassword) {
-        setError("Passwords do not match.");
         setLoading(false);
         return;
       }
@@ -245,28 +238,7 @@ function UserLoginContent() {
             </div>
           </div>
 
-          {isSignUp && (
-            <div>
-              <label className="text-[12px] font-bold text-slate-700 block mb-1">
-                {language === "RW"
-                  ? "Emeza Ijambo ry'Ibanga"
-                  : "Reconfirm Password"}
-              </label>
-              <div className="relative">
-                <Lock
-                  size={18}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-11 pl-10 pr-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
-                />
-              </div>
-            </div>
-          )}
+
 
           {error && (
             <p className="text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 p-2.5 rounded-xl text-center">
