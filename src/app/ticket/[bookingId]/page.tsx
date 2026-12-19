@@ -886,38 +886,6 @@ export default function TicketDetailPage() {
               {t.verificationWaitDesc(operatorName, branchName)}
             </p>
 
-            <div className="w-full space-y-2.5 mb-6">
-              <div className="text-[12px] font-bold text-slate-700 text-left px-1">
-                Need help?
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={openWhatsApp}
-                  className="flex flex-col items-center justify-center p-3 bg-emerald-50 hover:bg-emerald-100 text-[#00B14F] border border-emerald-200/80 rounded-2xl transition-all active:scale-95 shadow-2xs cursor-pointer"
-                >
-                  <div className="flex items-center gap-1.5 font-bold text-[12.5px] mb-0.5">
-                    <MessageCircle size={15} />
-                    <span>{t.whatsapp}</span>
-                  </div>
-                  <span className="text-[10px] font-mono opacity-80">
-                    +{cleanPhone}
-                  </span>
-                </button>
-                <button
-                  onClick={callAgency}
-                  className="flex flex-col items-center justify-center p-3 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl transition-all active:scale-95 shadow-2xs cursor-pointer"
-                >
-                  <div className="flex items-center gap-1.5 font-bold text-[12.5px] mb-0.5">
-                    <Phone size={15} />
-                    <span>{t.callAgency}</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-300">
-                    {supportPhone}
-                  </span>
-                </button>
-              </div>
-            </div>
-
             <button
               onClick={() => router.push("/tickets")}
               className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13.5px] py-3 rounded-2xl transition-all active:scale-[0.98] cursor-pointer border border-slate-200"
