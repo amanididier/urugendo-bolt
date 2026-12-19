@@ -136,11 +136,18 @@ export async function authenticateManager(
     });
 
     if (error) {
-      const reason = (data as any)?.reason || (error as any)?.context?.reason;
+      let responseBody: any = data;
+      const response = (error as any)?.context;
+      // Supabase FunctionsHttpError keeps non-2xx JSON in its Response context.
+      // Read a clone so parsing does not consume the original response.
+      if (!responseBody && response && typeof response.clone === "function") {
+        try { responseBody = await response.clone().json(); } catch {}
+      }
+      const reason = responseBody?.reason || (error as any)?.context?.reason;
       if (reason) return { ok: false, reason: reason as ManagerLoginResult["reason"] };
-      // If function not deployed / network error, fall back to legacy client path
-      const status = (error as any)?.context?.status ?? (error as any)?.status;
-      if (status === 404 || !data) {
+      // Fall back only when the Edge Function route itself is missing.
+      const status = response?.status ?? (error as any)?.status;
+      if (status === 404) {
         console.warn("[managerAuth] Edge Function unavailable, falling back to legacy verify");
         return await authenticateManagerLegacy(input);
       }
