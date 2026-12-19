@@ -9,7 +9,8 @@ import {
   Phone,
   AlertCircle,
   Loader2,
-  Clock,  Check,
+  Clock,
+  Check,
   Users,
   ChevronDown,
   Sparkles,
@@ -34,7 +35,9 @@ export default function PaymentPage() {
   const router = useRouter();
   const {
     selectedTrip,
-    selectedSeat,    language,    userName,
+    selectedSeat,
+    language,
+    userName,
     userPhone,
     search,
     groupPassengers,
@@ -43,9 +46,7 @@ export default function PaymentPage() {
 
   const [phone, setPhone] = useState(userPhone || "");
   const [momoName, setMomoName] = useState(userName || "");
-  const [editablePassengerName, setEditablePassengerName] = useState(
-    userName || "",
-  );  const [state, setState] = useState<PayState>("idle");
+  const [state, setState] = useState<PayState>("idle");
   const [error, setError] = useState("");
   const [, setReferenceId] = useState("");
   const [branchMomoCode, setBranchMomoCode] = useState<string | null>(null);
@@ -95,13 +96,6 @@ export default function PaymentPage() {
     })();
   }, [selectedTrip, search?.from]);
 
-  useEffect(() => {
-    if (userName && !editablePassengerName) {
-      setEditablePassengerName(userName);
-      setMomoName(userName);
-    }
-  }, [userName, editablePassengerName]);
-
   // Prompt for group names on mount if passengers > 1
   useEffect(() => {
     if (groupCount > 1 && groupPassengers.length === 0) {
@@ -150,12 +144,9 @@ export default function PaymentPage() {
       setError("Enter a valid Rwanda mobile number (e.g. 0788123456 or 250788123456).");
       return;
     }
-    const passengerName = String(editablePassengerName || "").replace(/\s+/g, " ").trim();
+    // The single MoMo account-name field supplies both passenger and payer names.
+    const passengerName = String(momoName || "").replace(/\s+/g, " ").trim();
     if (!passengerName) {
-      setError("Enter the passenger's full name.");
-      return;
-    }
-    if (!momoName.trim()) {
       setError("Enter the name registered on the MoMo account used to pay.");
       return;
     }
@@ -319,20 +310,6 @@ export default function PaymentPage() {
               <Image src="/urugendo-transparent-brand-logo.svg" alt="Urugendo logo" width={34} height={34} unoptimized className="object-contain" />
             </div>
             <span className="text-[17px] font-extrabold tracking-tight text-slate-900">Urugendo<span className="text-primary">.</span></span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="text-[14px] text-slate-500">
-              {language === "RW" ? "Ugenzi Mukuru" : "Primary Passenger"}
-            </span>
-            <input
-              type="text"
-              value={editablePassengerName}
-              onChange={(e) => setEditablePassengerName(e.target.value)}
-              autoComplete="name"
-              placeholder={language === "RW" ? "Amazina y'umugenzi" : "Passenger full name"}
-              aria-label={language === "RW" ? "Amazina y'umugenzi" : "Passenger full name"}
-              className="w-[58%] min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-right text-[13px] font-semibold text-slate-900 focus:outline-none focus:border-primary"
-            />
           </div>
           <div className="border-t border-slate-100" />
           <div className="flex justify-between">
