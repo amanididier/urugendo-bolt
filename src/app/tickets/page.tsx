@@ -574,6 +574,14 @@ function TicketCard({
     booking.status === "boarded" ||
     booking.status === "past";
 
+  // Keep submitted payments visibly pending until agency approval. A confirmed
+  // booking takes precedence if an older payment_status value is still present.
+  const isPending =
+    booking.status !== "confirmed" &&
+    (booking.status === "pending" ||
+      booking.status === "payment_submitted" ||
+      booking.payment_status === "submitted");
+
   const passengerName =
     booking.passengerName || booking.momoAccountName || currentUserName;
 
