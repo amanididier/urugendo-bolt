@@ -233,8 +233,8 @@ export default function AgencyManagerApp() {
 
   // ── Time / Filtering ──────────────────────────────────────────────────
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("today");
-  const [customDate, setCustomDate] = useState<string>(
-    new Date().toISOString().split("T")[0],
+  const [customDate, setCustomDate] = useState<string>(() =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date()),
   );
 
   // ── Data (always real — no seed fallbacks) ──────────────────────────
