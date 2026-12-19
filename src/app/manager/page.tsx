@@ -1941,8 +1941,8 @@ export default function AgencyManagerApp() {
         )}
       </AnimatePresence>
 
-      {/* ── NAV BAR ────────────────────────────────────────────── */}
-      <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[420px] rounded-full border border-slate-200/80 bg-white/95 backdrop-blur-xl p-2 z-40 shadow-[0_10px_35px_rgba(15,23,42,0.14)]">
+      {/* ── NAV BAR: matched to passenger and agent pill dimensions ── */}
+      <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-40px)] max-w-[350px] rounded-full border border-[#E7EEE9] bg-white/95 p-1.5 z-40 shadow-[0_8px_28px_rgba(18,54,35,0.13),0_2px_6px_rgba(18,54,35,0.05)] backdrop-blur-xl">
         <div className="flex items-center gap-1">
           {(
             [
@@ -1958,12 +1958,16 @@ export default function AgencyManagerApp() {
                 type="button"
                 onClick={() => goTab(key)}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 py-3 transition-all cursor-pointer ${
-                  isActive ? "bg-primary text-white shadow-sm" : "text-text-muted hover:bg-slate-100"
+                className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full px-1 py-2.5 outline-none transition-colors duration-200 cursor-pointer ${
+                  isActive ? "bg-[#EAF7EF] text-[#087A43]" : "text-[#84938A] hover:text-[#315B43]"
                 }`}
               >
-                <Icon size={18} />
-                <span className="text-[10px] font-bold whitespace-nowrap">{label}</span>
+                <span className="flex items-center justify-center">
+                  <Icon size={22} />
+                </span>
+                <span className={`relative z-10 whitespace-nowrap text-[10px] leading-none tracking-[0.01em] ${
+                  isActive ? "font-bold text-[#087A43]" : "font-medium"
+                }`}>{label}</span>
               </button>
             );
           })}
