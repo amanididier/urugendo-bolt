@@ -175,7 +175,6 @@ export default function PaymentPage() {
         throw new Error("Your payment submission could not be confirmed. Please contact the branch before retrying.");
       }
 
-      const ticketUrl = "/ticket/" + encodeURIComponent(data.bookingId) + "#access=" + encodeURIComponent(data.guestToken);
       setReferenceId(data.bookingCode || "");
       setState("success");
       // Keep the guest ticket available in the ticket list and retain its secure access token.
