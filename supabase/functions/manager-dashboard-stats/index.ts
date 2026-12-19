@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
       if (!(status === "confirmed" || status === "boarded" || payment === "verified")) continue;
       const previous = digitalByTrip.get(booking.trip_id) || { passengers: 0, revenue: 0 };
       previous.passengers += Math.max(1, Number(booking.passenger_count) || 1);
-      previous.revenue += Number(booking.total_amount) || Number(booking.fare_amount) || 0;
+      previous.revenue += Number(booking.fare_amount) || Number(booking.total_amount) || 0;
       digitalByTrip.set(booking.trip_id, previous);
     }
 
