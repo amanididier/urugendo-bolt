@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { fetchBookingById, fetchTripById } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 import type { Booking } from "@/lib/types";
 
 // Default Agency Contact Fallbacks
@@ -547,10 +548,9 @@ export default function TicketDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-5">
-        <p className="text-[13px] text-slate-500 animate-pulse font-semibold">
-          {t.loading}
-        </p>
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 p-5">
+        <DualArc className="size-14 text-primary" />
+        <p className="text-[13px] text-slate-500 font-semibold">{t.loading}</p>
       </div>
     );
   }
@@ -558,9 +558,7 @@ export default function TicketDetailPage() {
   if (!booking && guestToken) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center mb-4">
-          <Clock size={28} className="text-amber-600 animate-pulse" />
-        </div>
+        <DualArc className="size-12 text-amber-600 mb-4" />
         <h2 className="text-[18px] font-bold text-slate-900 mb-2">Verifying payment</h2>
         <p className="text-[13px] text-slate-600 max-w-xs">Your booking is being loaded. Please wait while we retrieve your ticket.</p>
       </div>
