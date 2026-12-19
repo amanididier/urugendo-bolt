@@ -45,7 +45,8 @@ export interface ManagerLoginResult {
     | "inactive"
     | "code_mismatch"
     | "agency_mismatch"
-    | "bad_password";
+    | "bad_password"
+    | "rate_limited";
   manager?: Omit<ManagerRecord, "passwordHash" | "passwordSalt">;
   sessionToken?: string;
 }
