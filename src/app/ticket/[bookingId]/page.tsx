@@ -27,7 +27,7 @@ import {
   ShieldCheck,
   CheckCheck,
 } from "lucide-react";
-import { fetchBookingById } from "@/lib/api";
+import { fetchBookingById, fetchTripById } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import type { Booking } from "@/lib/types";
 
@@ -335,7 +335,11 @@ export default function TicketDetailPage() {
           const { data: guestData, error: guestError } = await supabase.functions.invoke('guest-checkout?action=ticket', { body: { bookingId, guestToken } });
           if (!guestError && guestData?.booking) {
             found = mapGuestBooking(guestData.booking);
-            if (!saveTicketSnapshot(found, isLoggedIn)) setShowTicketLimitPrompt(true);
+            if (!found.trip?.date && found.trip?.id) {
+              const tripDetails = await fetchTripById(found.trip.id);
+              if (tripDetails) found = { ...found, trip: tripDetails };
+            }
+            if (found.payment_status === "verified" && !saveTicketSnapshot(found, isLoggedIn)) setShowTicketLimitPrompt(true);
             setTicketStatusAuthoritative(true);
           }
         } else {
