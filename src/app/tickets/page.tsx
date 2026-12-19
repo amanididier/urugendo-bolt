@@ -123,7 +123,7 @@ export default function TicketsPage() {
             if (!isNaN(hours) && !isNaN(minutes)) {
               const departure = new Date();
               departure.setHours(hours, minutes, 0, 0);
-              if (now > departure) isPassed = true;
+              if (now >= departure) isPassed = true;
             }
           }
 
@@ -211,7 +211,7 @@ export default function TicketsPage() {
         .map(Number);
       if (!isNaN(hours) && !isNaN(minutes)) {
         const departure = new Date();
-        departure.setHours(hours, minutes + 90, 0, 0);
+        departure.setHours(hours, minutes, 0, 0);
         return now >= departure;
       }
     }
