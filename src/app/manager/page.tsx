@@ -50,7 +50,7 @@ import {
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type TimePeriod = "today" | "monthly" | "yearly" | "custom";
+type TimePeriod = "today" | "weekly" | "monthly";
 type Tab = "home" | "branches" | "profile";
 
 // Agent record as stored in the DB
@@ -87,42 +87,12 @@ function formatRwf(n: number): string {
   return `RWF ${n.toLocaleString()}`;
 }
 
-function periodLabel(period: TimePeriod, customDate: string): string {
+function periodLabel(period: TimePeriod): string {
   switch (period) {
-    case "today":
-      return "Today";
-    case "monthly":
-      return "This Month";
-    case "yearly":
-      return "This Year";
-    case "custom": {
-      const [year, month, day] = customDate.split("-").map(Number);
-      return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    }
+    case "today": return "Today";
+    case "weekly": return "This Week";
+    case "monthly": return "This Month";
   }
-}
-
-function rwandaDateBounds(period: TimePeriod, customDate: string): { start: string; end: string } {
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
-  const anchor = period === "custom" ? customDate : today;
-  const [year, month, day] = anchor.split("-").map(Number);
-  let startDate = anchor;
-  let endDate = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
-  if (period === "monthly") {
-    startDate = `${year}-${String(month).padStart(2, "0")}-01`;
-    endDate = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-  } else if (period === "yearly") {
-    startDate = `${year}-01-01`;
-    endDate = `${year + 1}-01-01`;
-  }
-  return {
-    start: new Date(`${startDate}T00:00:00+02:00`).toISOString(),
-    end: new Date(`${endDate}T00:00:00+02:00`).toISOString(),
-  };
 }
 
 function relativeTime(date: Date): string {
@@ -146,46 +116,34 @@ function relativeTime(date: Date): string {
 function PeriodSelector({
   value,
   onChange,
-  customDate,
-  onCustomDateChange,
 }: {
   value: TimePeriod;
   onChange: (p: TimePeriod) => void;
-  customDate: string;
-  onCustomDateChange: (d: string) => void;
 }) {
+  const options: { value: TimePeriod; label: string }[] = [
+    { value: "today", label: "Today" },
+    { value: "weekly", label: "Week" },
+    { value: "monthly", label: "Month" },
+  ];
   return (
     <div className="space-y-2">
       <div className="flex bg-white p-1 rounded-2xl border border-border shadow-sm gap-1">
-        {(["today", "monthly", "yearly", "custom"] as TimePeriod[]).map(
-          (period) => (
-            <button
-              key={period}
-              type="button"
-              onClick={() => onChange(period)}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
-                value === period
-                  ? "bg-primary text-white shadow-md"
-                  : "text-text-muted hover:text-text-primary"
-              }`}
-            >
-              {period}
-            </button>
-          ),
-        )}
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={value === option.value}
+            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              value === option.value
+                ? "bg-primary text-white shadow-md"
+                : "text-text-muted hover:text-text-primary"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
-
-      {value === "custom" && (
-        <div className="flex items-center gap-2 bg-white p-3 rounded-2xl border border-border">
-          <Calendar size={18} className="text-primary" />
-          <input
-            type="date"
-            value={customDate}
-            onChange={(e) => onCustomDateChange(e.target.value)}
-            className="text-xs font-bold text-text-primary outline-none w-full bg-transparent"
-          />
-        </div>
-      )}
     </div>
   );
 }
@@ -339,10 +297,6 @@ export default function AgencyManagerApp() {
 
   // ── Time / Filtering ──────────────────────────────────────────────────
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("today");
-  const [customDate, setCustomDate] = useState<string>(() =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date()),
-  );
-
   // ── Data (always real — no seed fallbacks) ──────────────────────────
   // Batch 5: starts empty; filled by loadData useEffect below.
   const [branches, setBranches] = useState<BranchRecord[]>([]);
@@ -542,7 +496,6 @@ export default function AgencyManagerApp() {
           body: {
             sessionToken: manager.sessionToken,
             period: selectedPeriod,
-            customDate,
           },
         });
         if (error) throw error;
@@ -581,7 +534,7 @@ export default function AgencyManagerApp() {
 
     void loadDashboardStats();
     return () => { cancelled = true; };
-  }, [branches, selectedPeriod, customDate, checkingSession, statsNonce, session?.sessionToken]);
+  }, [branches, selectedPeriod, checkingSession, statsNonce, session?.sessionToken]);
 
   // ── Computed ───────────────────────────────────────────────────────
   // The Overall / Urugendo / Paper switch projects every displayed figure
@@ -832,7 +785,7 @@ export default function AgencyManagerApp() {
   };
 
   const handleGenerateReport = () => {
-    const label = periodLabel(selectedPeriod, customDate);
+    const label = periodLabel(selectedPeriod);
     const nowStr = new Date().toLocaleString();
     const rawTotal = branches.reduce(
       (acc, b) => {
@@ -1245,14 +1198,14 @@ export default function AgencyManagerApp() {
                   <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
                     {statsLoading ? "…" : periodTotals.passengers.toLocaleString()}
                   </p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">Travel dates in selected period</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">Verified bookings in selected period</p>
                 </div>
                 <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
                   <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Total revenue</p>
                   <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
                     {statsLoading ? "…" : `RWF ${formatCompact(periodTotals.revenue)}`}
                   </p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">RWF · verified + paper tickets</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">Verified Urugendo bookings only</p>
                 </div>
               </div>
 
@@ -1286,8 +1239,6 @@ export default function AgencyManagerApp() {
             <PeriodSelector
               value={selectedPeriod}
               onChange={setSelectedPeriod}
-              customDate={customDate}
-              onCustomDateChange={setCustomDate}
             />
 
             {branches.length === 0 ? (
