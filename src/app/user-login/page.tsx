@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, X, User, Lock } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { supabase } from "@/lib/supabase";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 import { normalizePhone } from "@/lib/api";
 import ProfilePage from "@/app/profile/page";
 
@@ -249,12 +250,19 @@ function UserLoginContent() {
             disabled={loading}
             className="w-full h-12 rounded-2xl bg-primary hover:bg-primary/95 active:scale-[0.98] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all cursor-pointer mt-2"
           >
-            {loading
-              ? language === "RW" ? "Birimo gutunganywa..." : "Processing..."
-              : isSignUp
-                ? language === "RW" ? "Arangiza Kwiyandikisha" : "Create Account"
-                : language === "RW" ? "Injira" : "Sign In"}
-            <ArrowRight size={16} />
+            {loading ? (
+              <>
+                <DualArc className="size-5 border-[2px] text-current" style={{ "--duration": "0.8s" } as React.CSSProperties} />
+                <span>{language === "RW" ? "Birimo gutunganywa..." : "Processing..."}</span>
+              </>
+            ) : (
+              <>
+                <span>{isSignUp
+                  ? language === "RW" ? "Arangiza Kwiyandikisha" : "Create Account"
+                  : language === "RW" ? "Injira" : "Sign In"}</span>
+                <ArrowRight size={16} />
+              </>
+            )}
           </button>
         </form>
 
