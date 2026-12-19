@@ -178,8 +178,34 @@ export default function PaymentPage() {
       const ticketUrl = "/ticket/" + encodeURIComponent(data.bookingId) + "#access=" + encodeURIComponent(data.guestToken);
       setReferenceId(data.bookingCode || "");
       setState("success");
-      // Show the newly created ticket in the ticket list with its pending status.
-      // Opening that ticket takes the passenger to the orange verification screen.
+      // Keep the guest ticket available in the ticket list and retain its secure access token.
+      const ticketSnapshot = {
+        id: data.bookingId,
+        bookingCode: data.bookingCode || "",
+        shortCode: data.bookingCode || "",
+        passengerName: momoName.trim(),
+        passengerPhone: phone,
+        seat: selectedSeat,
+        totalAmount: total,
+        status: "pending",
+        payment_status: "submitted",
+        bookingDate: new Date().toISOString().slice(0, 10),
+        trip: {
+          id: selectedTrip.id,
+          from: selectedTrip.from || search.from,
+          to: selectedTrip.to || search.to,
+          date: selectedTrip.date || search.date,
+          departureTime: selectedTrip.departureTime,
+          operator: selectedTrip.operator,
+        },
+      };
+      localStorage.setItem("latest_booking", JSON.stringify(ticketSnapshot));
+      localStorage.setItem("guest_bookings", JSON.stringify([
+        ticketSnapshot,
+        ...JSON.parse(localStorage.getItem("guest_bookings") || "[]").filter((booking: any) => booking.id !== data.bookingId),
+      ]));
+      sessionStorage.setItem(`urugendo_guest_ticket_${data.bookingId}`, data.guestToken);
+      // Show the newly created ticket card first. Opening it loads the orange verification screen.
       router.push("/tickets");
     } catch (err) {
       setState("failed");
