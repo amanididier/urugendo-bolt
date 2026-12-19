@@ -47,6 +47,11 @@ export default function PaymentPage() {
 
   const [phone, setPhone] = useState(userPhone || "");
   const [momoName, setMomoName] = useState(userName || "");
+
+  // Keep the MoMo account name in sync when the signed-in profile finishes loading.
+  useEffect(() => {
+    if (userName?.trim()) setMomoName(userName.trim());
+  }, [userName]);
   const [state, setState] = useState<PayState>("idle");
   const [error, setError] = useState("");
   const [, setReferenceId] = useState("");
@@ -57,7 +62,6 @@ export default function PaymentPage() {
   const groupCount = search.passengers > 1 ? search.passengers : 1;
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [tempGroupNames, setTempGroupNames] = useState<string[]>([]);
-  const [verificationPopup, setVerificationPopup] = useState(false);
   const [showGroupDropdown, setShowGroupDropdown] = useState(false);
 
   // Pilot Phase Signup Notification Popup State (Rule 2)
@@ -174,13 +178,11 @@ export default function PaymentPage() {
       const ticketUrl = "/ticket/" + encodeURIComponent(data.bookingId) + "#access=" + encodeURIComponent(data.guestToken);
       setReferenceId(data.bookingCode || "");
       setState("success");
-      setVerificationPopup(true);
-      // The ticket page opens in a pending state and becomes valid only after
-      // the relevant branch agent verifies the MoMo payment.
-      setTimeout(() => router.push(ticketUrl), 1800);
+      // Show the newly created ticket in the ticket list with its pending status.
+      // Opening that ticket takes the passenger to the orange verification screen.
+      router.push("/tickets");
     } catch (err) {
       setState("failed");
-      setVerificationPopup(false);
       setError(err instanceof Error ? err.message : "Payment submission failed. Please try again.");
     }
   };
@@ -256,35 +258,6 @@ export default function PaymentPage() {
           </motion.div>
         </div>
       )}
-
-      {/* Verification Popup Modal (Pending Verification Phase Only) */}
-      <AnimatePresence>
-        {verificationPopup && (
-          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              className="w-full max-w-sm bg-white rounded-[32px] p-6 text-center shadow-2xl"
-            >
-              <div className="w-14 h-14 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
-                <Clock size={28} />
-              </div>
-              <h3 className="text-[18px] font-black text-slate-900 mb-2">
-                {state === "success"
-                  ? (language === "RW" ? "Ubwishyu bwoherejwe — butegereje kwemezwa" : "Payment submitted — awaiting verification")
-                  : (language === "RW" ? "Birimo koherezwa kugenzurwa" : "Submitting for verification")}
-              </h3>
-              <p className="text-[13px] text-slate-600 leading-relaxed mb-4">
-                {language === "RW"
-                  ? `Ubusabe bwawe bwoherejwe. Umukozi wa ${operatorName} ku ishami ry'urugendo azabanza kugenzura ubwishyu bwa MoMo mbere y'uko itike yemezwa.`
-                  : `Your payment has been submitted. An agent at the departure branch must verify the MoMo payment before your ticket becomes valid.`}
-              </p>
-              {state !== "success" && <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       <div className="bg-primary pt-[40px] px-5 pb-5 rounded-b-[28px] relative overflow-hidden">
         <div className="flex items-center gap-3 mb-1">
@@ -496,7 +469,7 @@ export default function PaymentPage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="0788123456 or 250788123456"
+              placeholder=""
               className="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-200 bg-white text-[15px] focus:outline-none focus:border-primary text-slate-900 font-bold"
             />
           </div>
@@ -565,7 +538,7 @@ export default function PaymentPage() {
         >
           {state === "idle" && (
             <>
-              {language === "RW" ? "Nishyuye — ohereza kugenzurwa" : "I have paid — submit for verification"}
+              {language === "RW" ? "Emeza ubwishyu" : "Confirm payment"}
             </>
           )}
           {(state === "initiating" ||
