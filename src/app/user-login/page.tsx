@@ -252,7 +252,7 @@ function UserLoginContent() {
           >
             {loading ? (
               <>
-                <DualArc className="size-5 border-[2px] text-current" style={{ "--duration": "0.8s" } as React.CSSProperties} />
+                <DualArc className="size-5 border-[2px] text-current" />
                 <span>{language === "RW" ? "Birimo gutunganywa..." : "Processing..."}</span>
               </>
             ) : (
