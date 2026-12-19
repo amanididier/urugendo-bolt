@@ -24,6 +24,7 @@ import {
   QrCode,
   PlusCircle,
   Trash2,
+  FileSpreadsheet,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-agency";
 import { isVerifiedDigitalBooking } from "@/lib/manifestMath";
@@ -230,8 +231,6 @@ export default function AgencyManagerApp() {
   const [showPendingAgentsView, setShowPendingAgentsView] = useState(false);
 
   // ── Time / Filtering ──────────────────────────────────────────────────
-  type RevenueCategory = "overall" | "urugendo" | "paper";
-  const [revenueCategory, setRevenueCategory] = useState<RevenueCategory>("overall");
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("today");
   const [customDate, setCustomDate] = useState<string>(
     new Date().toISOString().split("T")[0],
@@ -502,9 +501,6 @@ export default function AgencyManagerApp() {
     const stats = periodStats[branch.id];
     return { branch, stats: { passengers: stats?.urugendoPassengers ?? 0, revenue: 0 } };
   });
-  const totalPassengers = branchStats.reduce((sum, item) => sum + item.stats.passengers, 0);
-  const totalRevenue = 0;
-  const topBranch = [...branchStats].sort((a, b) => b.stats.passengers - a.stats.passengers)[0];
 
   /* ---------------------------------------------------------------- */
   /*  Actions                                                          */
