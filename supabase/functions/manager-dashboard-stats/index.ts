@@ -207,7 +207,7 @@ function emptyTotals() {
   };
 }
 function normalizeBranchName(value: unknown) {
-  return String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+  return String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 function addDays(date: string, days: number) {
   const [year, month, day] = date.split("-").map(Number);
