@@ -5,16 +5,25 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
+const ticketFields = "id, booking_code, short_code, passenger_name, passenger_phone, momo_name, momo_number, seat_label, branch_id, status, payment_status, total_amount, fare_amount, booking_date, created_at, trip:trips(id, route_from, route_to, departure_time, travel_date, operator:operators(name))";
+
 export async function POST(request: Request) {
   try {
     const authorization = request.headers.get("authorization");
     const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : null;
     if (!token) return NextResponse.json({ error: "Agent sign-in required." }, { status: 401 });
 
-    const { code: rawCode } = await request.json();
+    const body = await request.json();
+    const action = body?.action === "search" ? "search" : "scan";
+    const rawCode = body?.code;
     const code = typeof rawCode === "string" ? rawCode.trim().toUpperCase() : "";
-    if (!/^[A-Z0-9-]{4,40}$/.test(code)) {
+    const searchTerm = typeof body?.query === "string" ? body.query.trim().slice(0, 80) : "";
+
+    if (action === "scan" && !/^[A-Z0-9-]{4,40}$/.test(code)) {
       return NextResponse.json({ error: "Enter a valid Urugendo booking code." }, { status: 400 });
+    }
+    if (action === "search" && searchTerm.length < 2) {
+      return NextResponse.json({ error: "Enter at least 2 characters to search." }, { status: 400 });
     }
 
     const authClient = createClient(supabaseUrl, publishableKey, {
@@ -35,13 +44,38 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (agentError || !agent || agent.status !== "approved" || agent.is_approved !== true || !agent.branch_id || (agent.user_id && agent.user_id !== user.id)) {
-      return NextResponse.json({ error: "Only an approved branch agent can scan tickets." }, { status: 403 });
+      return NextResponse.json({ error: "Only an approved branch agent can access tickets." }, { status: 403 });
     }
 
-    let query = admin.from("bookings").select("id, booking_code, short_code, passenger_name, passenger_phone, seat_label, branch_id, status, payment_status, trip:trips(id, route_from, route_to)").eq("booking_code", code);
+    if (action === "search") {
+      const searchableFields = ["booking_code", "short_code", "passenger_name", "passenger_phone", "momo_name", "momo_number", "seat_label"];
+      const searches = await Promise.all(searchableFields.map((field) =>
+        admin.from("bookings")
+          .select(ticketFields)
+          .eq("branch_id", agent.branch_id)
+          .ilike(field, `%${searchTerm}%`)
+          .order("created_at", { ascending: false })
+          .limit(15)
+      ));
+      const failed = searches.find((result) => result.error);
+      if (failed?.error) {
+        console.error("[agency/scan-ticket] branch search failed:", failed.error.message);
+        return NextResponse.json({ error: "Tickets could not be searched right now." }, { status: 500 });
+      }
+      const unique = new Map<string, any>();
+      for (const result of searches) {
+        for (const row of result.data || []) unique.set(row.id, row);
+      }
+      const bookings = Array.from(unique.values())
+        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+        .slice(0, 30);
+      return NextResponse.json({ success: true, bookings });
+    }
+
+    let query = admin.from("bookings").select(ticketFields).eq("booking_code", code);
     let { data: booking, error: bookingError } = await query.maybeSingle();
     if (!booking && !bookingError) {
-      const fallback = await admin.from("bookings").select("id, booking_code, short_code, passenger_name, passenger_phone, seat_label, branch_id, status, payment_status, trip:trips(id, route_from, route_to)").eq("short_code", code).maybeSingle();
+      const fallback = await admin.from("bookings").select(ticketFields).eq("short_code", code).maybeSingle();
       booking = fallback.data;
       bookingError = fallback.error;
     }
@@ -63,7 +97,7 @@ export async function POST(request: Request) {
       .eq("branch_id", agent.branch_id)
       .eq("status", "confirmed")
       .eq("payment_status", "verified")
-      .select("id, booking_code, short_code, passenger_name, passenger_phone, seat_label, branch_id, status, payment_status, trip:trips(id, route_from, route_to)")
+      .select(ticketFields)
       .maybeSingle();
 
     if (updateError) {
