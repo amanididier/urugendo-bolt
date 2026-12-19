@@ -493,124 +493,78 @@ export default function AgencyManagerApp() {
     };
   }, [checkingSession, loadData, showToast, session?.agencyName]);
 
-  // ── Revenue stats (re-fetch when branches, period or live data change) ──
+  // Manager dashboard statistics are loaded through a session-validated Edge Function.
+  // The browser's manager login is not a Supabase Auth user, so direct bookings
+  // queries are correctly hidden by RLS; the Edge Function validates the manager
+  // session token before reading and aggregating agency-scoped data.
   const [statsLoading, setStatsLoading] = useState(false);
 
   useEffect(() => {
-    if (branches.length === 0 || checkingSession) return;
-    let cancelled = false;
-    setStatsLoading(true);
-
-    const period =
-      selectedPeriod === "custom" ? "today" : (selectedPeriod as "today" | "monthly" | "yearly");
-
-    async function loadStats() {
-      const entries = await Promise.all(
-        branches.map(async (b) => {
-          const stats = await fetchBranchRevenue(b.id, period);
-          return [b.id, stats] as const;
-        }),
-      );
-      if (!cancelled) {
-        const map: Record<string, PeriodStats> = {};
-        for (const [id, stats] of entries) map[id] = stats;
-        setPeriodStats(map);
-        setStatsLoading(false);
-      }
+    if (checkingSession) return;
+    if (branches.length === 0) {
+      setPeriodStats({});
+      setAgencyBookingCount(0);
+      setStatsLoading(false);
+      setAgencyBookingsLoading(false);
+      setAgencyBookingsError(false);
+      return;
     }
 
-    loadStats();
-    return () => {
-      cancelled = true;
-    };
-  }, [branches, selectedPeriod, checkingSession, statsNonce]);
-
-  // ── All bookings created during the selected Rwanda date range ──
-  useEffect(() => {
-    if (checkingSession) return;
     let cancelled = false;
-    const loadAgencyBookings = async () => {
-      setAgencyBookingsLoading(true);
-      setAgencyBookingsError(false);
-      if (branches.length === 0) {
-        setAgencyBookingCount(0);
-        setAgencyBookingsLoading(false);
-        return;
-      }
+    setStatsLoading(true);
+    setAgencyBookingsLoading(true);
+    setAgencyBookingsError(false);
+
+    const loadDashboardStats = async () => {
       try {
-        const { start, end } = rwandaDateBounds(selectedPeriod, customDate);
-        const branchIds = branches.map((branch) => branch.id).filter(Boolean);
-        const branchIdSet = new Set(branchIds);
-        const unique = new Map<string, any>();
-        const pageSize = 1000;
+        const manager = getStoredManager();
+        if (!manager?.sessionToken) {
+          throw new Error("Your manager session has expired. Please sign in again.");
+        }
+        const { data, error } = await supabase.functions.invoke("manager-dashboard-stats", {
+          body: {
+            sessionToken: manager.sessionToken,
+            period: selectedPeriod,
+            customDate,
+          },
+        });
+        if (error) throw error;
+        if (!data || !Array.isArray(data.branches)) {
+          throw new Error(data?.error || "The manager dashboard returned an invalid response.");
+        }
 
-        const loadPages = async (makeQuery: (from: number, to: number) => any) => {
-          let offset = 0;
-          while (true) {
-            const { data, error } = await makeQuery(offset, offset + pageSize - 1);
-            if (error) throw error;
-            for (const booking of data || []) {
-              if (booking?.id) unique.set(booking.id, booking);
-            }
-            if (!data || data.length < pageSize) break;
-            offset += pageSize;
-          }
-        };
-
-        const baseBookings = () => supabase
-          .from("bookings")
-          .select("id, status, payment_status, branch_id, agency_id, trip_id, created_at")
-          .gte("created_at", start)
-          .lt("created_at", end)
-          .order("created_at", { ascending: false });
-
-        // Resolve this manager's operator and every trip attached to one of
-        // the agency's branches. Avoid embedding a trips relation in the
-        // bookings query: older schema deployments may not expose that FK
-        // relationship through PostgREST, causing the entire count to fail.
-        const [operatorResult, originTrips, assignedTrips] = await Promise.all([
-          supabase.from("operators").select("id").ilike("name", session?.agencyName || "").maybeSingle(),
-          supabase.from("trips").select("id").in("origin_branch_id", branchIds),
-          supabase.from("trips").select("id").in("branch_id", branchIds),
-        ]);
-        if (operatorResult.error) throw operatorResult.error;
-        if (originTrips.error) throw originTrips.error;
-        if (assignedTrips.error) throw assignedTrips.error;
-        const agencyId = operatorResult.data?.id as string | undefined;
-        const tripIds = [...new Set([
-          ...(originTrips.data || []).map((trip: any) => trip.id),
-          ...(assignedTrips.data || []).map((trip: any) => trip.id),
-        ].filter(Boolean))];
-        const tripIdSet = new Set(tripIds);
-
-        const queries: Array<(from: number, to: number) => any> = [
-          (from, to) => baseBookings().in("branch_id", branchIds).range(from, to),
-          ...(agencyId ? [(from: number, to: number) => baseBookings().eq("agency_id", agencyId).range(from, to)] : []),
-          ...(tripIds.length ? [(from: number, to: number) => baseBookings().in("trip_id", tripIds).range(from, to)] : []),
-        ];
-        await Promise.all(queries.map(loadPages));
-
-        const count = [...unique.values()].filter((booking) => {
-          if (booking.branch_id && branchIdSet.has(booking.branch_id)) return true;
-          if (booking.trip_id && tripIdSet.has(booking.trip_id)) return true;
-          // Only use the agency-wide FK when the booking has no branch/trip
-          // assignment to avoid counting another agency's branch by mistake.
-          return !booking.branch_id && !booking.trip_id && !!agencyId && booking.agency_id === agencyId;
-        }).length;
-        if (!cancelled) setAgencyBookingCount(count);
+        if (cancelled) return;
+        const map: Record<string, PeriodStats> = {};
+        for (const row of data.branches) {
+          map[row.branchId] = {
+            passengers: Number(row.passengers) || 0,
+            revenue: Number(row.revenue) || 0,
+            urugendoPassengers: Number(row.urugendoPassengers) || 0,
+            urugendoRevenue: Number(row.urugendoRevenue) || 0,
+            paperPassengers: Number(row.paperPassengers) || 0,
+            paperRevenue: Number(row.paperRevenue) || 0,
+          };
+        }
+        setPeriodStats(map);
+        setAgencyBookingCount(Number(data.bookingCount) || 0);
       } catch (error) {
-        console.error("[manager] agency booking totals failed:", error);
+        console.error("[manager] secure dashboard stats failed:", error);
         if (!cancelled) {
           setAgencyBookingCount(null);
           setAgencyBookingsError(true);
+          setPeriodStats({});
         }
       } finally {
-        if (!cancelled) setAgencyBookingsLoading(false);
+        if (!cancelled) {
+          setStatsLoading(false);
+          setAgencyBookingsLoading(false);
+        }
       }
     };
-    void loadAgencyBookings();
+
+    void loadDashboardStats();
     return () => { cancelled = true; };
-  }, [branches, selectedPeriod, customDate, checkingSession, statsNonce, session?.agencyName]);
+  }, [branches, selectedPeriod, customDate, checkingSession, statsNonce, session?.sessionToken]);
 
   // ── Computed ───────────────────────────────────────────────────────
   // The Overall / Urugendo / Paper switch projects every displayed figure
@@ -633,6 +587,14 @@ export default function AgencyManagerApp() {
       passengers: stats?.passengers ?? 0,
     };
   }).sort((a, b) => b.revenue - a.revenue);
+
+  const periodTotals = branches.reduce((total, branch) => {
+    const stats = periodStats[branch.id];
+    return {
+      passengers: total.passengers + (stats?.passengers ?? 0),
+      revenue: total.revenue + (stats?.revenue ?? 0),
+    };
+  }, { passengers: 0, revenue: 0 });
 
   /* ---------------------------------------------------------------- */
   /*  Actions                                                          */
@@ -1169,16 +1131,23 @@ export default function AgencyManagerApp() {
             <div className="bg-primary text-white pt-14 pb-6 px-6 rounded-b-[32px] shadow-lg relative overflow-hidden">
               <div className="absolute top-0 right-0 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-center justify-between relative z-10">
-                <div className="min-w-0">
-                  <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-white">
-                    Manager Portal
-                  </span>
-                  <h1 className="text-xl font-black mt-1 leading-tight">
-                    Agency Dashboard
-                  </h1>
-                  <p className="text-[11px] text-white/75 font-medium truncate max-w-[220px] mt-1">
-                    {session.agencyName} · {branches.length} branch{branches.length !== 1 ? "es" : ""}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <img
+                    src="/urugendo-transparent-brand-logo.svg"
+                    alt="Urugendo"
+                    className="h-12 w-12 shrink-0 object-contain"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-white">
+                      Manager Portal
+                    </span>
+                    <h1 className="text-xl font-black mt-1 leading-tight">
+                      Agency Dashboard
+                    </h1>
+                    <p className="text-[11px] text-white/75 font-medium truncate max-w-[220px] mt-1">
+                      {session.agencyName} · {branches.length} branch{branches.length !== 1 ? "es" : ""}
+                    </p>
+                  </div>
                 </div>
 
                 <button
@@ -1250,6 +1219,23 @@ export default function AgencyManagerApp() {
                       ? "Booking totals could not be loaded. Refresh to try again."
                       : `Total bookings across all ${branches.length} agency branches`}
                 </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Total passengers</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
+                    {statsLoading ? "…" : periodTotals.passengers.toLocaleString()}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">Travel dates in selected period</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Total revenue</p>
+                  <p className="mt-1 text-xl font-black tabular-nums text-slate-900">
+                    {statsLoading ? "…" : formatCompact(periodTotals.revenue)}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">RWF · verified + paper tickets</p>
+                </div>
               </div>
 
               <ManagerPerformanceChart
