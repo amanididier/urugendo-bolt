@@ -37,13 +37,29 @@ import type { Booking } from "@/lib/types";
 const DEFAULT_PHONE = "+250 000 000 000";
 
 function mapGuestBooking(row: any): Booking {
+  const rawTrip = row.trip || row.tripDetails || {};
+  const tripDate = rawTrip.date || rawTrip.travel_date || rawTrip.travelDate || rawTrip.trip_date || rawTrip.departure_date || row.travelDate || row.travel_date || row.tripDate || row.trip_date;
+  const trip = {
+    ...rawTrip,
+    id: rawTrip.id || row.tripId || row.trip_id,
+    from: rawTrip.from || rawTrip.route_from || rawTrip.routeFrom || row.from || row.routeFrom,
+    to: rawTrip.to || rawTrip.route_to || rawTrip.routeTo || row.to || row.routeTo,
+    date: tripDate || row.bookingDate || row.booking_date,
+    departureTime: rawTrip.departureTime || rawTrip.departure_time || row.departureTime || row.departure_time,
+    arrivalTime: rawTrip.arrivalTime || rawTrip.arrival_time,
+  };
   return {
-    id: row.id, shortCode: row.shortCode || row.bookingCode,
-    passengerName: row.passengerName, passengerPhone: row.passengerPhone,
-    seat: row.seatLabel, totalAmount: row.totalAmount,
-    status: row.status, payment_status: row.paymentStatus || row.payment_status,
-    bookingDate: row.bookingDate, branchId: row.branchId,
-    momoAccountName: row.momoAccountName, trip: row.trip,
+    id: row.id, shortCode: row.shortCode || row.bookingCode || row.booking_code,
+    passengerName: row.passengerName || row.passenger_name,
+    passengerPhone: row.passengerPhone || row.passenger_phone,
+    seat: row.seatLabel || row.seat_label,
+    totalAmount: row.totalAmount ?? row.total_amount ?? row.fare_amount,
+    status: row.status,
+    payment_status: row.paymentStatus || row.payment_status,
+    bookingDate: row.bookingDate || row.booking_date,
+    branchId: row.branchId || row.branch_id,
+    momoAccountName: row.momoAccountName || row.momo_name || row.momo_account_name,
+    trip,
   } as unknown as Booking;
 }
 
@@ -1045,7 +1061,7 @@ export default function TicketDetailPage() {
                     {t.date}
                   </div>
                   <div className="text-[12.5px] font-bold text-slate-900 leading-tight">
-                    {booking.trip?.date || booking.bookingDate || "2026-08-14"}
+                    {booking.trip?.date || booking.bookingDate || "Date unavailable"}
                   </div>
                 </div>
               </div>
