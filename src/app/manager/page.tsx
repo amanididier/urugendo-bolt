@@ -8,7 +8,6 @@ import {
   Building2,
   UserCheck,
   User,
-  TrendingUp,
   Download,
   CheckCircle2,
   Bell,
@@ -17,19 +16,17 @@ import {
   LogOut,
   ChevronRight,
   ShieldCheck,
-  Calendar,
   X,
   DollarSign,
   MapPin,
-  Bus,
   Check,
   KeyRound,
   QrCode,
   PlusCircle,
   Trash2,
-  FileSpreadsheet,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-agency";
+import { isVerifiedDigitalBooking } from "@/lib/manifestMath";
 import {
   fetchAgencyBranches,
   createNewBranch,
@@ -52,7 +49,7 @@ import {
 /* ------------------------------------------------------------------ */
 
 type TimePeriod = "today" | "monthly" | "yearly" | "custom";
-type Tab = "home" | "branches" | "schedule" | "profile" | "reports";
+type Tab = "home" | "branches" | "profile";
 
 // Agent record as stored in the DB
 interface PendingAgent {
@@ -105,6 +102,25 @@ function periodLabel(period: TimePeriod, customDate: string): string {
       });
     }
   }
+}
+
+function rwandaDateBounds(period: TimePeriod, customDate: string): { start: string; end: string } {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kigali" }).format(new Date());
+  const anchor = period === "custom" ? customDate : today;
+  const [year, month, day] = anchor.split("-").map(Number);
+  let startDate = anchor;
+  let endDate = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  if (period === "monthly") {
+    startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+    endDate = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+  } else if (period === "yearly") {
+    startDate = `${year}-01-01`;
+    endDate = `${year + 1}-01-01`;
+  }
+  return {
+    start: new Date(`${startDate}T00:00:00+02:00`).toISOString(),
+    end: new Date(`${endDate}T00:00:00+02:00`).toISOString(),
+  };
 }
 
 function relativeTime(date: Date): string {
@@ -201,87 +217,6 @@ function SectionHeader({
 /* ------------------------------------------------------------------ */
 
 
-function ManagerSchedulePanel({ sessionToken, agencyName }: { sessionToken: string; agencyName: string }) {
-  const [trips, setTrips] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [date, setDate] = useState(new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kigali" }));
-  const [departureTime, setDepartureTime] = useState("08:00");
-  const [price, setPrice] = useState("3500");
-  const [totalSeats, setTotalSeats] = useState("29");
-
-  const loadTrips = useCallback(async () => {
-    if (!sessionToken) { setError("Your manager session has expired. Sign in again."); setLoading(false); return; }
-    setLoading(true); setError("");
-    try {
-      const { data, error: invokeError } = await supabase.functions.invoke("manager-schedule", {
-        body: { action: "list", sessionToken },
-      });
-      if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || "Could not load trips.");
-      setTrips(Array.isArray(data?.trips) ? data.trips : []);
-    } catch (e: any) { setError(e?.message || "Could not load trips."); }
-    finally { setLoading(false); }
-  }, [sessionToken]);
-
-  useEffect(() => { loadTrips(); }, [loadTrips]);
-
-  const createTrip = async () => {
-    setError(""); setNotice("");
-    if (!from.trim() || !to.trim() || from.trim().toLowerCase() === to.trim().toLowerCase()) { setError("Enter different origin and destination towns."); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kigali" })) { setError("Choose today or a future date."); return; }
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(departureTime)) { setError("Use 24-hour time, for example 08:30."); return; }
-    if (!Number.isFinite(Number(price)) || Number(price) <= 0) { setError("Enter a valid RWF fare."); return; }
-    if (!Number.isInteger(Number(totalSeats)) || Number(totalSeats) < 1 || Number(totalSeats) > 100) { setError("Capacity must be between 1 and 100 seats."); return; }
-    setSaving(true);
-    try {
-      const { data, error: invokeError } = await supabase.functions.invoke("manager-schedule", {
-        body: { action: "create", sessionToken, trip: { from: from.trim(), to: to.trim(), date, departureTime, price: Number(price), totalSeats: Number(totalSeats) } },
-      });
-      if (invokeError || data?.error) throw new Error(invokeError?.message || data?.error || "Could not publish trip.");
-      setNotice("Trip published. Passenger availability now follows this capacity.");
-      setFrom(""); setTo("");
-      await loadTrips();
-    } catch (e: any) { setError(e?.message || "Could not publish trip."); }
-    finally { setSaving(false); }
-  };
-
-  return (
-    <div className="space-y-4 px-4 pb-28 pt-4">
-      <div className="flex items-center justify-between gap-3">
-        <div><h1 className="text-xl font-extrabold text-text-primary">Trip schedule</h1><p className="text-xs text-text-muted mt-1">{agencyName} · Branch Manager</p></div>
-        <button onClick={loadTrips} className="rounded-xl border border-border bg-white px-3 py-2 text-xs font-bold">Refresh</button>
-      </div>
-      <div className="rounded-2xl border border-border bg-white p-4 space-y-3">
-        <h2 className="font-extrabold text-sm">Publish a bus trip</h2>
-        <p className="text-xs leading-5 text-text-muted">The total seat count you enter is the trip capacity used by passenger checkout. Travellers do not choose seat numbers.</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs font-bold text-text-muted">FROM<input value={from} onChange={e=>setFrom(e.target.value)} placeholder="Kigali" className="mt-1 w-full rounded-xl border border-border px-3 py-3 text-sm text-text-primary outline-none focus:border-primary"/></label>
-          <label className="text-xs font-bold text-text-muted">TO<input value={to} onChange={e=>setTo(e.target.value)} placeholder="Musanze" className="mt-1 w-full rounded-xl border border-border px-3 py-3 text-sm text-text-primary outline-none focus:border-primary"/></label>
-          <label className="text-xs font-bold text-text-muted">TRAVEL DATE<input type="date" value={date} onChange={e=>setDate(e.target.value)} className="mt-1 w-full rounded-xl border border-border px-3 py-3 text-sm text-text-primary outline-none focus:border-primary"/></label>
-          <label className="text-xs font-bold text-text-muted">DEPARTURE TIME<input type="time" value={departureTime} onChange={e=>setDepartureTime(e.target.value)} className="mt-1 w-full rounded-xl border border-border px-3 py-3 text-sm text-text-primary outline-none focus:border-primary"/></label>
-          <label className="text-xs font-bold text-text-muted">FARE PER PASSENGER (RWF)<input type="number" min="1" value={price} onChange={e=>setPrice(e.target.value)} className="mt-1 w-full rounded-xl border border-border px-3 py-3 text-sm text-text-primary outline-none focus:border-primary"/></label>
-          <label className="text-xs font-bold text-text-muted">TOTAL BUS CAPACITY<input type="number" min="1" max="100" value={totalSeats} onChange={e=>setTotalSeats(e.target.value)} className="mt-1 w-full rounded-xl border border-border px-3 py-3 text-sm text-text-primary outline-none focus:border-primary"/></label>
-        </div>
-        {error && <p className="text-sm text-red-700">{error}</p>}
-        {notice && <p className="text-sm text-emerald-700">{notice}</p>}
-        <button onClick={createTrip} disabled={saving} className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60">{saving ? "Publishing…" : "Publish trip"}</button>
-      </div>
-      <div className="rounded-2xl border border-border bg-white p-4">
-        <h2 className="font-extrabold text-sm">Scheduled trips</h2>
-        {loading ? <p className="py-5 text-sm text-text-muted">Loading trips…</p> : trips.length === 0 ? <p className="py-5 text-sm text-text-muted">No trips scheduled for this agency yet.</p> :
-          <div className="mt-3 divide-y divide-border">{trips.map(trip=><div key={trip.id} className="py-3 first:pt-0 last:pb-0">
-            <div className="flex items-start justify-between gap-3"><p className="font-bold text-sm text-text-primary">{trip.route_from} → {trip.route_to}</p><span className="text-xs font-bold text-primary">{trip.status}</span></div>
-            <p className="mt-1 text-xs text-text-muted">{trip.travel_date} · {trip.departure_time || "Time TBC"}</p>
-            <p className="mt-1 text-xs text-text-muted">{Number(trip.price || 0).toLocaleString()} RWF · {trip.available_seats} / {trip.total_seats} seats available</p>
-          </div>)}</div>}
-      </div>
-    </div>
-  );
-}
 
 export default function AgencyManagerApp() {
   const router = useRouter();
@@ -312,6 +247,9 @@ export default function AgencyManagerApp() {
     Record<string, PeriodStats>
   >({});
   const [statsNonce, setStatsNonce] = useState(0);
+  const [agencyBookingCount, setAgencyBookingCount] = useState<number | null>(null);
+  const [agencyBookingsLoading, setAgencyBookingsLoading] = useState(true);
+  const [agencyBookingsError, setAgencyBookingsError] = useState(false);
 
   // ── Branch form state ────────────────────────────────────────────────
   const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
@@ -497,6 +435,65 @@ export default function AgencyManagerApp() {
       cancelled = true;
     };
   }, [branches, selectedPeriod, checkingSession, statsNonce]);
+
+  // ── Verified bookings created during the selected Rwanda date range ──
+  useEffect(() => {
+    if (checkingSession) return;
+    let cancelled = false;
+    const loadAgencyBookings = async () => {
+      setAgencyBookingsLoading(true);
+      setAgencyBookingsError(false);
+      if (branches.length === 0) {
+        setAgencyBookingCount(0);
+        setAgencyBookingsLoading(false);
+        return;
+      }
+      try {
+        const { start, end } = rwandaDateBounds(selectedPeriod, customDate);
+        const branchIds = branches.map((branch) => branch.id).filter(Boolean);
+        const branchNames = branches.map((branch) => branch.name).filter(Boolean);
+        const unique = new Map<string, any>();
+        const loadByField = async (field: "branch_id" | "agency_branch", values: string[]) => {
+          if (values.length === 0) return;
+          let offset = 0;
+          const pageSize = 1000;
+          while (true) {
+            let query = supabase
+              .from("bookings")
+              .select("id, status, payment_status, branch_id, agency_branch, created_at")
+              .gte("created_at", start)
+              .lt("created_at", end)
+              .order("created_at", { ascending: false })
+              .range(offset, offset + pageSize - 1);
+            query = values.length === 1 ? query.eq(field, values[0]) : query.in(field, values);
+            const { data, error } = await query;
+            if (error) throw error;
+            for (const booking of data || []) {
+              if (booking?.id) unique.set(booking.id, booking);
+            }
+            if (!data || data.length < pageSize) break;
+            offset += pageSize;
+          }
+        };
+        await Promise.all([
+          loadByField("branch_id", branchIds),
+          loadByField("agency_branch", branchNames),
+        ]);
+        const count = [...unique.values()].filter(isVerifiedDigitalBooking).length;
+        if (!cancelled) setAgencyBookingCount(count);
+      } catch (error) {
+        console.error("[manager] agency booking totals failed:", error);
+        if (!cancelled) {
+          setAgencyBookingCount(null);
+          setAgencyBookingsError(true);
+        }
+      } finally {
+        if (!cancelled) setAgencyBookingsLoading(false);
+      }
+    };
+    void loadAgencyBookings();
+    return () => { cancelled = true; };
+  }, [branches, selectedPeriod, customDate, checkingSession, statsNonce]);
 
   // ── Computed ───────────────────────────────────────────────────────
   // The Overall / Urugendo / Paper switch projects every displayed figure
@@ -1010,7 +1007,6 @@ export default function AgencyManagerApp() {
   };
 
   const goTab = (tab: Tab) => {
-    if (tab === "reports") { router.push("/manager/reports"); return; }
     setActiveTab(tab);
     setShowPendingAgentsView(false);
   };
@@ -1043,24 +1039,19 @@ export default function AgencyManagerApp() {
         {/* ── HOME ──────────────────────────────────────────────── */}
         {activeTab === "home" && (
           <>
-            <div className="bg-primary text-white pt-12 pb-5 px-6 rounded-b-[32px] shadow-lg relative overflow-hidden">
+            <div className="bg-primary text-white pt-14 pb-6 px-6 rounded-b-[32px] shadow-lg relative overflow-hidden">
               <div className="absolute top-0 right-0 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-              <div className="flex items-center justify-between relative z-10 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20">
-                    <Bus size={20} className="text-white" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-white">
-                      Manager Portal
-                    </span>
-                    <h1 className="text-lg font-black mt-0.5 leading-tight">
-                      Agency Dashboard
-                    </h1>
-                    <p className="text-[11px] text-white/75 font-medium truncate max-w-[180px]">
-                      {session.agencyName} · {branches.length} branch{branches.length !== 1 ? "es" : ""}
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between relative z-10">
+                <div className="min-w-0">
+                  <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-white">
+                    Manager Portal
+                  </span>
+                  <h1 className="text-xl font-black mt-1 leading-tight">
+                    Agency Dashboard
+                  </h1>
+                  <p className="text-[11px] text-white/75 font-medium truncate max-w-[220px] mt-1">
+                    {session.agencyName} · {branches.length} branch{branches.length !== 1 ? "es" : ""}
+                  </p>
                 </div>
 
                 <button
@@ -1078,25 +1069,7 @@ export default function AgencyManagerApp() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 relative z-10">
-                {[
-                  { label: "Branches", value: branches.length },
-                  { label: "Urugendo bookings", value: formatCompact(totalPassengers) },
-                  { label: "Pending", value: pendingAgents.length },
-                ].map((pill) => (
-                  <div
-                    key={pill.label}
-                    className="bg-white/15 backdrop-blur-md rounded-2xl py-2 px-1 text-center border border-white/10"
-                  >
-                    <div className="text-sm font-black leading-none">
-                      {statsLoading && pill.label === "Urugendo bookings" ? "…" : pill.value}
-                    </div>
-                    <div className="text-[9px] font-bold uppercase tracking-wide text-white/75 mt-1">
-                      {pill.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
+
             </div>
 
             <div className="p-5 space-y-5">
@@ -1141,58 +1114,22 @@ export default function AgencyManagerApp() {
                   </div>
                 </div>
                 <h2 className="text-3xl font-black mt-2 relative z-10">
-                  {statsLoading ? "—" : totalPassengers.toLocaleString()}
+                  {agencyBookingsLoading ? "—" : agencyBookingCount === null ? "—" : agencyBookingCount.toLocaleString()}
                 </h2>
-                <p className="text-[11px] text-white/80 mt-1 flex items-center gap-1 relative z-10">
-                  <TrendingUp size={13} />
-                  {statsLoading
-                    ? "Loading..."
-                    : "Passengers who booked through Urugendo"}
+                <p className="text-[11px] text-white/80 mt-1 relative z-10">
+                  {agencyBookingsLoading
+                    ? "Loading bookings across all branches…"
+                    : agencyBookingsError
+                      ? "Booking totals could not be loaded. Refresh to try again."
+                      : `Verified bookings across all ${branches.length} agency branches`}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-white rounded-2xl p-4 border border-border shadow-sm">
-                  <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-2">
-                    <Building2 size={16} />
-                  </div>
-                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-wide">
-                    Top Branch
-                  </p>
-                  <p className="text-sm font-black text-text-primary mt-0.5 leading-tight">
-                    {topBranch ? topBranch.branch.name.split(" ")[0] : "—"}
-                  </p>
-                  <p className="text-[10px] text-primary font-bold">
-                    {topBranch ? formatCompact(topBranch.stats.passengers) : "0"} Urugendo bookings
-                  </p>
-                </div>
-                <div className="bg-white rounded-2xl p-4 border border-border shadow-sm">
-                  <div className="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600 mb-2">
-                    <UserCheck size={16} />
-                  </div>
-                  <p className="text-[10px] font-bold text-text-muted uppercase tracking-wide">
-                    Pending Agents
-                  </p>
-                  <p className="text-sm font-black text-text-primary mt-0.5">
-                    {pendingAgents.length}
-                  </p>
-                  <p className="text-[10px] text-text-muted">Awaiting approval</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.push("/manager/reports")}
-                  className="flex items-center justify-center gap-2 py-3 rounded-2xl border border-border bg-white font-bold text-xs text-text-primary active:scale-[0.98] transition-transform cursor-pointer"
-                >
-                  <FileSpreadsheet size={15} />
-                  View Booking Reports
-                </button>
+              <div className="grid grid-cols-1 gap-3">
                 <button
                   type="button"
                   onClick={() => setShowAddBranchModal(true)}
-                  className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-white font-bold text-xs shadow-md active:scale-[0.98] transition-transform cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-white font-bold text-xs shadow-md active:scale-[0.98] transition-transform cursor-pointer"
                 >
                   <PlusCircle size={15} />
                   Add New Branch
@@ -1313,10 +1250,6 @@ export default function AgencyManagerApp() {
         )}
 
         {/* ── PROFILE ─────────────────────────────────────────── */}
-        {activeTab === "schedule" && (
-          <ManagerSchedulePanel sessionToken={session?.sessionToken || ""} agencyName={session?.agencyName || ""} />
-        )}
-
         {activeTab === "profile" && (
           <div className="p-5 space-y-5 pt-10">
             <SectionHeader
@@ -1892,9 +1825,7 @@ export default function AgencyManagerApp() {
           [
             { key: "home" as Tab, label: "Dashboard", icon: LayoutDashboard },
             { key: "branches" as Tab, label: "Branches", icon: Building2 },
-            { key: "schedule" as Tab, label: "Schedule", icon: Calendar },
             { key: "profile" as Tab, label: "Profile", icon: User },
-            { key: "reports" as Tab, label: "Reports", icon: FileSpreadsheet },
           ]
         ).map(({ key, label, icon: Icon }) => {
           const isActive = activeTab === key && !showPendingAgentsView;
