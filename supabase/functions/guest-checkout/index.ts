@@ -248,26 +248,40 @@ async function initiateGuestCheckout(body: any, req: Request) {
   if (tripReferenceError || !tripForReference) {
     return json({ error: "Could not identify the bus agency for this booking." }, 400);
   }
-  const agencyName = String((tripForReference as any).operator?.name || "").toLowerCase();
-  const agencyPrefix = agencyName.includes("fasta")
-    ? "FAS"
-    : agencyName.includes("virunga")
-      ? "VIR"
-      : agencyName.includes("international")
-        ? "INT"
-        : "URG";
-  const bookingCode = agencyPrefix + "-" + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
-  const { data: booking, error: bookingError } = await supabase.rpc("create_guest_passenger_booking", {
-    p_trip_id: tripId,
-    p_passenger_name: passengerName,
-    p_passenger_phone: passengerPhone,
-    p_passenger_count: passengerCount,
-    p_momo_name: momoName,
-    p_momo_number: momoNumber,
-    p_booking_code: bookingCode,
-    p_guest_token_hash: guestTokenHash,
-  });
-  if (bookingError || !booking) return json({ error: bookingError?.message || "Could not reserve seats for this trip." }, bookingError?.code === "P0001" ? 409 : 400);
+  // Four-digit ticket codes are unique across all current and historical codes.
+  // The database unique indexes remain the final guard against concurrent bookings.
+  let booking: any = null;
+  let bookingError: any = null;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const random = new Uint32Array(1);
+    crypto.getRandomValues(random);
+    const bookingCode = String(random[0] % 10000).padStart(4, "0");
+
+    const [{ data: existingBookingCode }, { data: existingShortCode }] = await Promise.all([
+      supabase.from("bookings").select("id").eq("booking_code", bookingCode).maybeSingle(),
+      supabase.from("bookings").select("id").eq("short_code", bookingCode).maybeSingle(),
+    ]);
+    if (existingBookingCode || existingShortCode) continue;
+
+    const result = await supabase.rpc("create_guest_passenger_booking", {
+      p_trip_id: tripId,
+      p_passenger_name: passengerName,
+      p_passenger_phone: passengerPhone,
+      p_passenger_count: passengerCount,
+      p_momo_name: momoName,
+      p_momo_number: momoNumber,
+      p_booking_code: bookingCode,
+      p_guest_token_hash: guestTokenHash,
+    });
+    booking = result.data;
+    bookingError = result.error;
+    if (!bookingError && booking) break;
+    if (bookingError?.code === "23505") continue;
+    return json({ error: bookingError?.message || "Could not reserve seats for this trip." }, bookingError?.code === "P0001" ? 409 : 400);
+  }
+  if (bookingError || !booking) {
+    return json({ error: "A unique ticket number could not be generated. Please try booking again." }, 503);
+  }
   const saved = Array.isArray(booking) ? booking[0] : booking;
   // The passenger has paid the branch directly and is only submitting the claim.
   // The booking remains pending until an agent at the departure branch verifies it.
