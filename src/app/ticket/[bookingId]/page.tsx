@@ -34,7 +34,7 @@ import type { Booking } from "@/lib/types";
 // Default Agency Contact Fallbacks
 // Batch 3: placeholder phone shown briefly while the real branch phone loads.
 // The loadTicket effect queries branches.phone via the booking's branchId FK.
-const DEFAULT_PHONE = "+250 000 000 000";
+const DEFAULT_PHONE = "+250796919900";
 
 function mapGuestBooking(row: any): Booking {
   const rawTrip = row.trip || row.tripDetails || {};
@@ -81,9 +81,9 @@ const translations = {
     momoPending: "MoMo payment is being verified",
     recordNotFound: "Record not found by agency",
     paymentInProgress: "Payment Verification in Progress",
-    verificationWaitTitle: "Verification in Progress",
-    verificationWaitDesc: (agency: string, branch: string) =>
-      `Your ticket is being verified by ${agency} -> ${branch} agents and you'll be notified once its verified.`,
+    verificationWaitTitle: "Verifying payment",
+    verificationWaitDesc: (_agency: string, _branch: string) =>
+      "Your payment is being checked. Your ticket will be confirmed once approved.",
     from: "FROM",
     to: "TO",
     seat: "Seat",
@@ -132,9 +132,9 @@ const translations = {
     momoPending: "Ubwishyu bwa MoMo buracyasuzumwa",
     recordNotFound: "Ntitwashoboye kubona amakuru mu buyobozi",
     paymentInProgress: "Gusuzuma Kwishyura Birigukorwa",
-    verificationWaitTitle: "Kugenzura Biracyakorwa",
-    verificationWaitDesc: (agency: string, branch: string) =>
-      `Itike yawe irimo igenzurwa n'abakozi ba ${agency} -> ${branch}, kandi uzamenyeshwa nimara kwemezwa.`,
+    verificationWaitTitle: "Kwishyura birimo kugenzurwa",
+    verificationWaitDesc: (_agency: string, _branch: string) =>
+      "Ubwishyu burimo kugenzurwa. Itike yawe izemezwa nibumara kwemezwa.",
     from: "KUVA",
     to: "KUGERA",
     seat: "Intebe",
@@ -217,6 +217,7 @@ export default function TicketDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [guestToken, setGuestToken] = useState('');
+  const [guestTokenReady, setGuestTokenReady] = useState(false);
   const { language, isLoggedIn, authReady } = useApp();
 
   const langKey = language === "RW" ? "rw" : "en";
@@ -290,6 +291,7 @@ export default function TicketDetailPage() {
       if (queryToken || fragmentToken) window.history.replaceState({}, "", window.location.pathname);
       if (token !== guestToken) setGuestToken(token);
     }
+    setGuestTokenReady(true);
   }, [bookingId, guestToken]);
   useEffect(() => {
     if (!bookingId) return;
@@ -326,6 +328,7 @@ export default function TicketDetailPage() {
 
 
   useEffect(() => {
+    if (!guestTokenReady) return;
     async function loadTicket() {
       setLoading(true);
       try {
@@ -398,7 +401,7 @@ export default function TicketDetailPage() {
     }
 
     if (bookingId) loadTicket();
-  }, [bookingId, guestToken]);
+  }, [bookingId, guestToken, guestTokenReady]);
 
   useEffect(() => {
     if (!guestToken || !bookingId) return;
@@ -547,6 +550,18 @@ export default function TicketDetailPage() {
         <p className="text-[13px] text-slate-500 animate-pulse font-semibold">
           {t.loading}
         </p>
+      </div>
+    );
+  }
+
+  if (!booking && guestToken) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+        <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center mb-4">
+          <Clock size={28} className="text-amber-600 animate-pulse" />
+        </div>
+        <h2 className="text-[18px] font-bold text-slate-900 mb-2">Verifying payment</h2>
+        <p className="text-[13px] text-slate-600 max-w-xs">Your booking is being loaded. Please wait while we retrieve your ticket.</p>
       </div>
     );
   }
@@ -870,16 +885,9 @@ export default function TicketDetailPage() {
               {t.verificationWaitDesc(operatorName, branchName)}
             </p>
 
-            <div className="w-full bg-amber-50/80 border border-amber-200/90 rounded-2xl p-3.5 mb-6 text-left flex items-start gap-2.5 shadow-2xs">
-              <Info size={18} className="text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-[11.5px] text-amber-900 font-medium leading-relaxed">
-                {t.verificationTimeoutNotice}
-              </p>
-            </div>
-
             <div className="w-full space-y-2.5 mb-6">
-              <div className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest text-left px-1">
-                {t.contactAgencyCard} ({branchName})
+              <div className="text-[12px] font-bold text-slate-700 text-left px-1">
+                Need help?
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
