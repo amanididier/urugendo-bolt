@@ -69,6 +69,7 @@ function UserLoginContent() {
       }
 
       let resolvedName = fullName.trim();
+      let resolvedPhone = normalizedPhone;
       const authEmail = `${localPhone}@urugendo.rw`;
       const legacyAuthEmail = `${phone.replace(/\\D/g, "")}@urugendo.rw`;
       let resolvedEmail = authEmail;
@@ -114,7 +115,7 @@ function UserLoginContent() {
           (isRealName(meta.full_name) ? meta.full_name : "") ||
           (isRealName(meta.name) ? meta.name : "") ||
           (isRealName(cachedName) ? cachedName : "") || "Passenger";
-        const resolvedPhone = profileCheck.data?.phone || meta.phone || signedIn.user?.phone || normalizedPhone;
+        resolvedPhone = profileCheck.data?.phone || meta.phone || signedIn.user?.phone || normalizedPhone;
         const accountRole = String(profileCheck.data?.role || "").toLowerCase();
         if (managerCheck.data || agentCheck.data || accountRole === "agent" || accountRole === "manager") {
           await supabase.auth.signOut();
@@ -134,7 +135,7 @@ function UserLoginContent() {
       setIsLoggedIn(true);
       setUserName(resolvedName);
       setUserEmail(resolvedEmail);
-      setUserPhone(isSignUp ? normalizedPhone : (localStorage.getItem("urugendo_user_phone") || normalizedPhone));
+      setUserPhone(resolvedPhone);
       setLoading(false);
       router.push(redirectTo);
     } catch (err: any) {
