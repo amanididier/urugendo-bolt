@@ -164,7 +164,7 @@ Deno.serve(async (req: Request) => {
       if (!stats) continue;
 
       const passengers = Math.max(1, Number(booking.passenger_count) || 1);
-      const revenue = Math.max(0, Number(booking.fare_amount ?? booking.total_amount) || 0);
+      const revenue = Math.max(0, Number(booking.fare_amount) || Number(booking.total_amount) || 0);
       stats.passengers += passengers;
       stats.revenue += revenue;
       stats.urugendoPassengers += passengers;
