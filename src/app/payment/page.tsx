@@ -16,6 +16,7 @@ import {
   Sparkles,
   ArrowRight,
   X,
+  Copy,
 } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { formatPrice } from "@/lib/data";
@@ -50,6 +51,7 @@ export default function PaymentPage() {
   const [error, setError] = useState("");
   const [, setReferenceId] = useState("");
   const [branchMomoCode, setBranchMomoCode] = useState<string | null>(null);
+  const [momoCodeCopied, setMomoCodeCopied] = useState(false);
 
   // Group booking modal state & dropdown toggle state
   const groupCount = search.passengers > 1 ? search.passengers : 1;
@@ -443,16 +445,34 @@ export default function PaymentPage() {
         <div className="absolute -right-6 -bottom-6 w-28 h-28 bg-white/20 rounded-full blur-xl pointer-events-none" />
         <div className="flex items-center justify-between mb-2">
           <span className="text-[12px] font-extrabold uppercase tracking-widest bg-black/10 px-3 py-1 rounded-full">
-            MTN momo code
+            MTN USSD code
           </span>
         </div>
-        <div className="text-[26px] font-black tracking-tight mb-1 font-mono">
-          {branchMomoCode ? `*${branchMomoCode}#` : "— Not yet set"}
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="text-[24px] sm:text-[26px] font-black tracking-tight font-mono break-all">
+            {branchMomoCode ? `*182*8*1*${branchMomoCode}#` : "— Not yet set"}
+          </div>
+          {branchMomoCode && (
+            <button
+              type="button"
+              onClick={() => {
+                const code = `*182*8*1*${branchMomoCode}#`;
+                navigator.clipboard.writeText(code).then(() => {
+                  setMomoCodeCopied(true);
+                  window.setTimeout(() => setMomoCodeCopied(false), 1600);
+                }).catch(() => setError("Could not copy the code. Please copy it manually."));
+              }}
+              aria-label="Copy MTN USSD code"
+              className="w-10 h-10 shrink-0 rounded-xl bg-black/10 hover:bg-black/15 flex items-center justify-center transition-colors"
+            >
+              {momoCodeCopied ? <Check size={19} /> : <Copy size={18} />}
+            </button>
+          )}
         </div>
         <p className="text-[12px] font-semibold text-slate-800 opacity-90">
           {language === "RW"
-            ? `Kode ya MoMo y'ishami rya ${operatorName}. Banza wishyure ukoresheje *182#, hanyuma wohereze amakuru yawe kugira ngo umukozi w'ishami agenzure ubwishyu.`
-            : `Pay the fare to this branch's MTN MoMo code using *182#. After paying, submit your details below. A branch agent must verify the payment before your ticket becomes valid.`}
+            ? `Kanda iyi kode ya MTN kugira ngo wishyure ishami rya ${operatorName}. Nyuma yo kwishyura, ohereza amakuru yawe kugira ngo umukozi yemeze ubwishyu.`
+            : `Dial this code to pay the departure branch. After paying, submit your details below. A branch agent must verify the payment before your ticket becomes valid.`}
         </p>
       </motion.div>
 
