@@ -1165,17 +1165,11 @@ export default function AgencyDashboard() {
         ),
       );
 
-      if (confirmedBooking?.userId) {
-        const route = confirmedBooking.trip
-          ? `${(confirmedBooking.trip as any)?.from || ""} → ${(confirmedBooking.trip as any)?.to || ""}`
-          : "";
-        await notifyUser({
-          userId: confirmedBooking.userId,
-          title: "✅ Ticket Confirmed!",
-          message: `Your MoMo payment for ${route} has been verified. Your ticket is ready!`,
-          type: "verification",
-          actionUrl: `/ticket/${bookingId}`,
-        });
+      // The privileged guest-checkout function creates the passenger's
+      // notification using the booking's linked user_id. Do not try to write
+      // into the passenger inbox from the agent's browser session.
+      if (result.notificationStatus === "failed") {
+        console.error("Ticket confirmed, but passenger notification could not be saved.");
       }
 
       setPaymentApprovalFeedback("Payment approved · Ticket confirmed");
