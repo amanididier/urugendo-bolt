@@ -186,7 +186,7 @@ export default function TicketDetailPage() {
   const params = useParams();
   const router = useRouter();
   const [guestToken, setGuestToken] = useState('');
-  const { language, isLoggedIn } = useApp();
+  const { language, isLoggedIn, authReady } = useApp();
 
   const langKey = language === "RW" ? "rw" : "en";
   const t = translations[langKey];
@@ -210,7 +210,7 @@ export default function TicketDetailPage() {
 
   const pdfCardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!booking || !ticketStatusAuthoritative || isLoggedIn) return;
+    if (!booking || !ticketStatusAuthoritative || !authReady || isLoggedIn) return;
     const status = String(booking.status || "").toLowerCase();
     if (!["confirmed", "active", "upcoming"].includes(status) || booking.payment_status !== "verified") return;
 
@@ -235,7 +235,7 @@ export default function TicketDetailPage() {
       setShowAccountPrompt(true);
     }
     localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(promptState));
-  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative, isLoggedIn]);
+  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative, isLoggedIn, authReady]);
 
   const dismissAccountPrompt = () => {
     try {
@@ -1097,8 +1097,8 @@ export default function TicketDetailPage() {
             <h2 id="account-prompt-title" className="pr-7 text-[19px] font-extrabold tracking-tight text-[#087A43]">Keep your journeys together</h2>
             <p className="mt-2 text-[13px] leading-relaxed text-slate-600">Create an account or log in to keep track of your tickets and make future journeys easier. You can also continue as a guest.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => router.push("/user-login?mode=signup")} className="h-11 rounded-xl border border-slate-900 bg-white text-[13px] font-extrabold text-slate-900 transition hover:bg-slate-50">Sign Up</button>
-              <button type="button" onClick={() => router.push("/user-login?mode=signin")} className="h-11 rounded-xl bg-[#087A43] text-[13px] font-extrabold text-white transition hover:bg-[#066638]">Log In</button>
+              <button type="button" onClick={() => router.push(`/user-login?mode=signup&redirect=${encodeURIComponent(`/ticket/${bookingId}`)}`)} className="h-11 rounded-xl border border-slate-900 bg-white text-[13px] font-extrabold text-slate-900 transition hover:bg-slate-50">Sign Up</button>
+              <button type="button" onClick={() => router.push(`/user-login?mode=signin&redirect=${encodeURIComponent(`/ticket/${bookingId}`)}`)} className="h-11 rounded-xl bg-[#087A43] text-[13px] font-extrabold text-white transition hover:bg-[#066638]">Log In</button>
             </div>
           </motion.div>
         </div>
