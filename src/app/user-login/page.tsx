@@ -3,10 +3,9 @@
 import { useState, Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, X, User, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, X, User, Lock } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { supabase } from "@/lib/supabase";
-import { t } from "@/lib/translations";
 import { normalizePhone } from "@/lib/api";
 
 export default function UserLoginPage() {
@@ -31,11 +30,9 @@ function UserLoginContent() {
   } = useApp();
 
   const [isSignUp, setIsSignUp] = useState(searchParams.get("mode") === "signup");
-
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -71,7 +68,7 @@ function UserLoginContent() {
 
       const resolvedName = fullName.trim() || `Traveler ${localPhone.slice(-4)}`;
       const authEmail = `${localPhone}@urugendo.rw`;
-      const legacyAuthEmail = `${phone.replace(/\D/g, "")}@urugendo.rw`;
+      const legacyAuthEmail = `${phone.replace(/\\D/g, "")}@urugendo.rw`;
       let resolvedEmail = authEmail;
 
       if (isSignUp) {
@@ -133,32 +130,16 @@ function UserLoginContent() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}${redirectTo}`,
-        },
-      });
-      if (oauthError) throw oauthError;
-    } catch (err: any) {
-      setError(err.message || "Google sign-in failed.");
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="absolute inset-0 z-50 bg-slate-50 flex items-center justify-center p-4 font-sans">
+    <div className="fixed inset-0 z-[100] bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4 font-sans">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-sm bg-white border border-slate-200 rounded-[28px] shadow-xl overflow-hidden p-6 relative max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-sm bg-white border border-slate-200 rounded-[28px] shadow-2xl overflow-hidden p-6 relative max-h-[92vh] overflow-y-auto"
       >
         <button
           onClick={() => router.back()}
+          aria-label="Close sign in"
           className="absolute top-5 right-5 w-8 h-8 rounded-full bg-black/5 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
         >
           <X size={18} />
@@ -170,14 +151,9 @@ function UserLoginContent() {
           </div>
           <h2 className="text-[22px] font-black text-[#087A43] tracking-tight">
             {isSignUp
-              ? language === "RW"
-                ? "Fungura Konti ya Urugendo"
-                : "Create Account"
-              : language === "RW"
-                ? "Murakaza Neza"
-                : "Welcome Back"}
+              ? language === "RW" ? "Fungura Konti ya Urugendo" : "Create Account"
+              : language === "RW" ? "Murakaza Neza" : "Welcome Back"}
           </h2>
-          
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -185,17 +161,15 @@ function UserLoginContent() {
             <label className="text-[12px] font-bold text-slate-700 block mb-1">
               {language === "RW" ? "Nimero ya Telefoni" : "Mobile Phone Number"}
             </label>
-            <div className="relative">
-              <input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0796 919 900 or 250796919900"
-                className="w-full h-11 px-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
-              />
-            </div>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="0796919900"
+              className="w-full h-11 px-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
+            />
           </div>
 
           {isSignUp && (
@@ -204,10 +178,7 @@ function UserLoginContent() {
                 {language === "RW" ? "Amazina Yose" : "Full Name"}
               </label>
               <div className="relative">
-                <User
-                  size={18}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                />
+                <User size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={fullName}
@@ -224,10 +195,7 @@ function UserLoginContent() {
               {language === "RW" ? "Ijambo ry'Ibanga (Password)" : "Password"}
             </label>
             <div className="relative">
-              <Lock
-                size={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
+              <Lock size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="password"
                 value={password}
@@ -237,8 +205,6 @@ function UserLoginContent() {
               />
             </div>
           </div>
-
-
 
           {error && (
             <p className="text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 p-2.5 rounded-xl text-center">
@@ -252,21 +218,13 @@ function UserLoginContent() {
             className="w-full h-12 rounded-2xl bg-primary hover:bg-primary/95 active:scale-[0.98] text-white font-extrabold text-[14px] flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all cursor-pointer mt-2"
           >
             {loading
-              ? language === "RW"
-                ? "Birimo gutunganywa..."
-                : "Processing..."
+              ? language === "RW" ? "Birimo gutunganywa..." : "Processing..."
               : isSignUp
-                ? language === "RW"
-                  ? "Arangiza Kwiyandikisha"
-                  : "Create Account"
-                : language === "RW"
-                  ? "Injira"
-                  : "Sign In"}
+                ? language === "RW" ? "Arangiza Kwiyandikisha" : "Create Account"
+                : language === "RW" ? "Injira" : "Sign In"}
             <ArrowRight size={16} />
           </button>
         </form>
-
-        {/* Google OAuth is temporarily hidden; keep handleGoogleLogin for later re-enabling. */}
 
         <div className="text-center mt-4">
           <button
@@ -278,20 +236,9 @@ function UserLoginContent() {
             className="text-[13px] font-bold text-primary hover:underline cursor-pointer"
           >
             {isSignUp
-              ? language === "RW"
-                ? "Ufite konti? Injira"
-                : "Already have an account? Sign In"
-              : language === "RW"
-                ? "Nta konti ufite? Iyandikishe"
-                : "Don't have an account? Sign Up"}
+              ? language === "RW" ? "Ufite konti? Injira" : "Already have an account? Sign In"
+              : language === "RW" ? "Nta konti ufite? Iyandikishe" : "Don't have an account? Sign Up"}
           </button>
-        </div>
-
-        <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-medium">
-          <ShieldCheck size={14} className="text-primary" />{" "}
-          {language === "RW"
-            ? "Kugenzura ku Kigo • Bitwikiriwe n'Umutekano"
-            : "Instant Station Verification • Encrypted"}
         </div>
       </motion.div>
     </div>
