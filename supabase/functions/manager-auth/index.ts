@@ -14,28 +14,34 @@ Deno.serve(async (req: Request) => {
     const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const nowIso = new Date().toISOString();
     const emailHash = await sha256("manager-email:" + email);
-    const { count: emailAttempts } = await db.from("security_rate_limit_events").select("id", { count: "exact", head: true })
-      .eq("bucket", "manager_email").eq("subject_hash", emailHash).gte("created_at", cutoff);
-    if ((emailAttempts || 0) >= 8) return json({ ok: false, reason: "rate_limited" }, 429);
     const ipAddress = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
-    if (ipAddress) {
-      const ipHash = await sha256("manager-ip:" + ipAddress);
+    const ipHash = ipAddress ? await sha256("manager-ip:" + ipAddress) : "";
+    // Count failed attempts only. The older manager_email / manager_ip buckets
+    // included successful logins and could lock out a manager with valid credentials.
+    const { count: emailAttempts } = await db.from("security_rate_limit_events").select("id", { count: "exact", head: true })
+      .eq("bucket", "manager_email_failed").eq("subject_hash", emailHash).gte("created_at", cutoff);
+    if ((emailAttempts || 0) >= 8) return json({ ok: false, reason: "rate_limited" }, 429);
+    if (ipHash) {
       const { count: ipAttempts } = await db.from("security_rate_limit_events").select("id", { count: "exact", head: true })
-        .eq("bucket", "manager_ip").eq("subject_hash", ipHash).gte("created_at", cutoff);
+        .eq("bucket", "manager_ip_failed").eq("subject_hash", ipHash).gte("created_at", cutoff);
       if ((ipAttempts || 0) >= 20) return json({ ok: false, reason: "rate_limited" }, 429);
-      await db.from("security_rate_limit_events").insert({ bucket: "manager_ip", subject_hash: ipHash, created_at: nowIso });
     }
-    await db.from("security_rate_limit_events").insert({ bucket: "manager_email", subject_hash: emailHash, created_at: nowIso });
+    const recordFailedAttempt = async () => {
+      const events = [{ bucket: "manager_email_failed", subject_hash: emailHash, created_at: nowIso }];
+      if (ipHash) events.push({ bucket: "manager_ip_failed", subject_hash: ipHash, created_at: nowIso });
+      const { error: eventError } = await db.from("security_rate_limit_events").insert(events);
+      if (eventError) console.error("manager-auth rate-limit event insert failed:", eventError.message);
+    };
     const { data: manager, error } = await db.from("agency_managers")
       .select("id,name,email,manager_code,agency_name,password_hash,password_salt,password_iter,is_active")
       .eq("email", email).maybeSingle();
-    if (error || !manager) return json({ ok: false, reason: "not_found" }, 401);
-    if (manager.is_active === false) return json({ ok: false, reason: "inactive" }, 403);
-    if (!constantTimeEqual(String(manager.manager_code || "").trim().toLowerCase(), managerCode.toLowerCase())) return json({ ok: false, reason: "code_mismatch" }, 401);
-    if (agencyName && String(manager.agency_name || "").trim().toLowerCase() !== agencyName.toLowerCase()) return json({ ok: false, reason: "agency_mismatch" }, 401);
+    if (error || !manager) { await recordFailedAttempt(); return json({ ok: false, reason: "not_found" }, 401); }
+    if (manager.is_active === false) { await recordFailedAttempt(); return json({ ok: false, reason: "inactive" }, 403); }
+    if (!constantTimeEqual(String(manager.manager_code || "").trim().toLowerCase(), managerCode.toLowerCase())) { await recordFailedAttempt(); return json({ ok: false, reason: "code_mismatch" }, 401); }
+    if (agencyName && String(manager.agency_name || "").trim().toLowerCase() !== agencyName.toLowerCase()) { await recordFailedAttempt(); return json({ ok: false, reason: "agency_mismatch" }, 401); }
     const iterations = Math.max(10000, Math.min(Number(manager.password_iter || 100000), 500000));
     const computed = await pbkdf2(password, String(manager.password_salt || ""), iterations);
-    if (!constantTimeEqual(computed, String(manager.password_hash || "").trim())) return json({ ok: false, reason: "bad_password" }, 401);
+    if (!constantTimeEqual(computed, String(manager.password_hash || "").trim())) { await recordFailedAttempt(); return json({ ok: false, reason: "bad_password" }, 401); }
     const safeManager = { id: manager.id, name: manager.name, email: manager.email, managerCode: manager.manager_code, agencyName: manager.agency_name, isActive: true, passwordIter: manager.password_iter || 100000 };
     const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
     const sessionToken = Array.from(tokenBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
