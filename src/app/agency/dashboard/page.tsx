@@ -1151,7 +1151,6 @@ export default function AgencyDashboard() {
         throw new Error([result?.error, result?.details].filter(Boolean).join(": ") || "Payment could not be verified. Please try again.");
       }
 
-      const confirmedBooking = bookings.find((b) => b.id === bookingId);
       // The API has already verified branch ownership and atomically changed
       // submitted -> verified/confirmed. Updating local state removes this row
       // from the pending list and lets the remaining rows animate upward.
