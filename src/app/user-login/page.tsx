@@ -3,19 +3,11 @@
 import { useState, Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import {
-  Phone,
-  Mail,
-  ArrowRight,
-  ShieldCheck,
-  X,
-  Sparkles,
-  User,
-  Lock,
-} from "lucide-react";
+import { ArrowRight, X, User, Lock } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/translations";
+import { normalizePhone } from "@/lib/api";
 
 export default function UserLoginPage() {
   return (
@@ -43,7 +35,6 @@ function UserLoginContent() {
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -52,8 +43,7 @@ function UserLoginContent() {
 
   useEffect(() => {
     if (userName && !fullName) setFullName(userName);
-    if (userEmail && !email) setEmail(userEmail);
-  }, [userName, userEmail, fullName, email]);
+  }, [userName, fullName]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,11 +51,13 @@ function UserLoginContent() {
     setLoading(true);
 
     try {
-      if (!phone || phone.length < 9) {
-        setError("Please enter a valid mobile phone number.");
+      const normalizedPhone = normalizePhone(phone);
+      if (!normalizedPhone) {
+        setError("Enter a valid Rwanda number: 07... or 250...");
         setLoading(false);
         return;
       }
+      const localPhone = normalizedPhone.slice(3);
 
       if (isSignUp && !fullName.trim()) {
         setError("Please enter your full name.");
@@ -85,15 +77,15 @@ function UserLoginContent() {
         return;
       }
 
-      const resolvedName = fullName || `Traveler ${phone.slice(-4)}`;
-      const authEmail = email || `${phone.replace(/\D/g, "")}@urugendo.rw`;
-      const resolvedEmail = email || `${phone}@urugendo.rw`;
+      const resolvedName = fullName.trim() || `Traveler ${localPhone.slice(-4)}`;
+      const authEmail = `${localPhone}@urugendo.rw`;
+      const resolvedEmail = authEmail;
 
       if (isSignUp) {
         const { error: signUpErr } = await supabase.auth.signUp({
           email: authEmail,
           password,
-          options: { data: { full_name: resolvedName, phone } },
+          options: { data: { full_name: resolvedName, phone: normalizedPhone } },
         });
         if (signUpErr) throw signUpErr;
       } else {
@@ -158,7 +150,7 @@ function UserLoginContent() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-50 flex items-center justify-center p-4 font-sans">
+    <div className="absolute inset-0 z-50 bg-slate-50 flex items-center justify-center p-4 font-sans">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -184,20 +176,7 @@ function UserLoginContent() {
                 ? "Murakaza Neza"
                 : "Welcome Back"}
           </h2>
-          <p className="text-[13px] text-slate-500 mt-1 font-medium">
-            {isSignUp
-              ? language === "RW"
-                ? "Iyandikishe ubu ubone amatike y'ubuntu ukwezi kose."
-                : "Sign up now and enjoy free bookings this month."
-              : language === "RW"
-                ? "Injira kugira ngo ucunge amatike yawe."
-                : "Sign in to manage your active bookings"}
-          </p>
-        </div>
-
-        <div className="mb-3">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#00A85A]">Quick {isSignUp ? "Sign Up" : "Sign In"}</p>
-          <p className="mt-1 text-[12px] text-slate-500">Use your phone number and password to continue.</p>
+          
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -206,15 +185,14 @@ function UserLoginContent() {
               {language === "RW" ? "Nimero ya Telefoni" : "Mobile Phone Number"}
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400">
-                +250
-              </span>
               <input
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="788 123 456"
-                className="w-full h-11 pl-16 pr-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
+                placeholder="0796 919 900 or 250796919900"
+                className="w-full h-11 px-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
               />
             </div>
           </div>
@@ -239,28 +217,6 @@ function UserLoginContent() {
               </div>
             </div>
           )}
-
-          <div>
-            <label className="text-[12px] font-bold text-slate-700 block mb-1">
-              {language === "RW" ? "Imeyili" : "Email Address"}{" "}
-              <span className="text-slate-400 font-normal">
-                {language === "RW" ? "(Ntibitegetswe)" : "(Optional)"}
-              </span>
-            </label>
-            <div className="relative">
-              <Mail
-                size={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="w-full h-11 pl-10 pr-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
-              />
-            </div>
-          </div>
 
           <div>
             <label className="text-[12px] font-bold text-slate-700 block mb-1">
