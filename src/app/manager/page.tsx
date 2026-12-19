@@ -1209,7 +1209,7 @@ export default function AgencyManagerApp() {
 
               <ManagerPerformanceChart
                 rows={chartRows}
-                period={periodLabel(selectedPeriod, customDate)}
+                period={periodLabel(selectedPeriod)}
                 loading={statsLoading}
               />
             </div>
