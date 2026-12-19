@@ -104,6 +104,7 @@ Deno.serve(async (req: Request) => {
           .eq("user_id", booking.user_id)
           .eq("booking_id", bookingId)
           .eq("type", "verification")
+          .limit(1)
           .maybeSingle();
 
         if (lookupNotificationError) {
@@ -234,6 +235,16 @@ async function listPublicTrips(body: any) {
 }
 
 async function initiateGuestCheckout(body: any, req: Request) {
+  // Preserve account ownership for signed-in passengers even though this
+  // checkout also supports guests with a private ticket-access token.
+  let passengerUserId: string | null = null;
+  const authorization = req.headers.get("authorization") || "";
+  const bearerToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (bearerToken) {
+    const { data: authData, error: authError } = await supabase.auth.getUser(bearerToken);
+    if (!authError && authData.user) passengerUserId = authData.user.id;
+  }
+
   const passengerName = String(body.passengerName || "").trim();
   const passengerPhone = normalizePhone(body.passengerPhone);
   const momoName = String(body.momoName || "").trim();
@@ -314,6 +325,15 @@ async function initiateGuestCheckout(body: any, req: Request) {
     return json({ error: "A unique ticket number could not be generated. Please try booking again." }, 503);
   }
   const saved = Array.isArray(booking) ? booking[0] : booking;
+  if (passengerUserId) {
+    const { error: linkUserError } = await supabase.from("bookings")
+      .update({ user_id: passengerUserId })
+      .eq("id", saved.id)
+      .is("user_id", null);
+    if (linkUserError) {
+      console.error("Could not link signed-in passenger to guest checkout booking:", linkUserError.message);
+    }
+  }
   // The passenger has paid the branch directly and is only submitting the claim.
   // The booking remains pending until an agent at the departure branch verifies it.
   const { data: submittedBooking, error: submitError } = await supabase.from("bookings")
