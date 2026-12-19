@@ -71,6 +71,19 @@ export default function TicketsPage() {
           }
         }
 
+        // Load ticket snapshots saved on this device for guest passengers.
+        const savedTicketIds = JSON.parse(localStorage.getItem("urugendo_saved_ticket_ids") || "[]") as string[];
+        savedTicketIds.slice(0, 10).forEach((id) => {
+          try {
+            const raw = localStorage.getItem(`urugendo_saved_ticket_${id}`);
+            if (!raw) return;
+            const saved = JSON.parse(raw) as Booking;
+            if (!loadedBookings.some((b) => b.id === saved.id)) loadedBookings.push(saved);
+          } catch (e) {
+            console.warn("Could not load saved guest ticket", id, e);
+          }
+        });
+
         const latestBooking = localStorage.getItem("latest_booking");
         if (latestBooking) {
           try {
@@ -99,7 +112,7 @@ export default function TicketsPage() {
         loadedBookings.forEach((booking, index) => {
           const todayStr = new Date().toISOString().split("T")[0];
           const travelDate =
-            booking.trip?.date || booking.bookingDate || todayStr;
+            booking.trip?.date || booking.bookingDate || booking.createdAt?.split("T")[0] || todayStr;
           let isPassed = travelDate < todayStr;
 
           if (travelDate === todayStr && booking.trip?.departureTime) {
@@ -109,7 +122,7 @@ export default function TicketsPage() {
               .map(Number);
             if (!isNaN(hours) && !isNaN(minutes)) {
               const departure = new Date();
-              departure.setHours(hours, minutes + 90, 0, 0);
+              departure.setHours(hours, minutes, 0, 0);
               if (now > departure) isPassed = true;
             }
           }
@@ -199,7 +212,7 @@ export default function TicketsPage() {
       if (!isNaN(hours) && !isNaN(minutes)) {
         const departure = new Date();
         departure.setHours(hours, minutes + 90, 0, 0);
-        return now > departure;
+        return now >= departure;
       }
     }
     return false;
