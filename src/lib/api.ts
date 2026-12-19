@@ -862,7 +862,7 @@ function formatBookingData(b: any): Booking {
       totalSeats: b.trip?.total_seats || 36,
       busType: b.trip?.bus_type || "Coaster",
       amenities: b.trip?.amenities || ["WiFi"],
-      date: b.trip?.travel_date || new Date().toISOString().split("T")[0],
+      date: b.trip?.travel_date || b.trip?.date || b.trip?.trip_date || b.trip?.departure_date || new Date().toISOString().split("T")[0],
       plateNumber: b.trip?.plate_number || "",
       status: b.trip?.status || "scheduled",
     },
