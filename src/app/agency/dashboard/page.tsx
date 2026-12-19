@@ -52,6 +52,7 @@ import {
 } from "@/lib/paymentProvider";
 import { supabase } from "@/lib/supabase-agency";
 import type { Trip, Booking, AgencyBranch } from "@/lib/types";
+import { DualArc } from "@/components/ui/dual-arc";
 
 export interface ExtendedBooking extends Omit<Partial<Booking>, "status"> {
   id: string;
@@ -1155,7 +1156,7 @@ export default function AgencyDashboard() {
       // submitted -> verified/confirmed. Updating local state removes this row
       // from the pending list and lets the remaining rows animate upward.
       setApprovedPaymentId(bookingId);
-      await new Promise((resolve) => setTimeout(resolve, 420));
+      await new Promise((resolve) => setTimeout(resolve, 900));
       setBookings((prev) =>
         prev.map((b) =>
           b.id === bookingId
@@ -1339,6 +1340,11 @@ export default function AgencyDashboard() {
                 const statusLabel = isUsed ? "Ticket already used" : isValid ? "Valid ticket · ready for boarding" : booking.payment_status === "submitted" ? "Payment awaiting approval" : "Not valid for boarding";
                 return (
                   <div key={booking.id} className={`rounded-2xl border p-3 ${tone}`}>
+                    {isValid && (
+                      <div className="flex justify-center -mt-1 mb-2">
+                        <img src="/Tick%20Market.svg" alt="Valid ticket" className="h-14 w-14 object-contain" />
+                      </div>
+                    )}
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[13px] font-bold text-slate-900 truncate">{booking.passengerName || "Passenger"}</p>
@@ -1417,11 +1423,9 @@ export default function AgencyDashboard() {
                       className={`ml-auto h-[24px] w-[24px] shrink-0 rounded-full border flex items-center justify-center transition-colors duration-200 ${approvedPaymentId === booking.id ? "border-[#16A34A] bg-[#16A34A] text-white" : "border-[#202124] bg-transparent text-[#202124]"} disabled:opacity-70`}
                     >
                       {approvingPaymentId === booking.id ? (
-                        <Loader2 size={12} strokeWidth={2.2} className="animate-spin" />
+                        <DualArc className="h-3 w-3 border-[1.5px] text-current" style={{ "--duration": "0.75s" } as React.CSSProperties} />
                       ) : approvedPaymentId === booking.id ? (
-                        <motion.svg viewBox="0 0 20 20" width="13" height="13" fill="none" aria-hidden="true">
-                          <motion.path d="M4 10.5 8 14.2 16 5.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.28, ease: "easeOut" }} />
-                        </motion.svg>
+                        <img src="/Tick%20Market.svg" alt="Payment confirmed" className="h-6 w-6 object-contain" />
                       ) : null}
                     </motion.button>
                   </motion.div>
@@ -1463,13 +1467,21 @@ export default function AgencyDashboard() {
               <video ref={scannerVideoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
               <div className={`absolute inset-5 border-2 rounded-2xl pointer-events-none ${scannerOutcome === "valid" ? "border-emerald-300" : scannerOutcome === "invalid" ? "border-rose-300" : "border-white/80"}`} />
               <div className={`absolute left-5 right-5 top-1/2 h-0.5 pointer-events-none ${scannerOutcome === "valid" ? "bg-emerald-300" : scannerOutcome === "invalid" ? "bg-rose-400" : "bg-white/80"}`} />
-              {verifying && <div className="absolute inset-0 bg-black/45 flex items-center justify-center"><Loader2 className="animate-spin" size={30} /></div>}
+              {verifying && <div className="absolute inset-0 bg-black/45 flex items-center justify-center"><DualArc className="h-10 w-10 border-[5px] text-white" /></div>}
               {scannerOutcome !== "idle" && (
                 <div className={`absolute inset-x-4 bottom-4 rounded-xl px-3 py-2 text-center text-[12px] font-extrabold ${scannerOutcome === "valid" ? "bg-emerald-500 text-white" : "bg-rose-600 text-white"}`}>
                   {scannerOutcome === "valid" ? "VALID TICKET · CHECKED IN" : "TICKET NOT VALID"}
                 </div>
               )}
             </div>
+            {scannerOutcome === "valid" && verifyMatches[0] && (
+              <div className="mt-4 w-full max-w-xl rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-center">
+                <img src="/Tick%20Market.svg" alt="Ticket verified" className="mx-auto h-16 w-16 object-contain" />
+                <p className="mt-1 text-[14px] font-extrabold text-emerald-300">{verifyMatches[0].passengerName || "Passenger"}</p>
+                <p className="mt-1 text-[12px] font-semibold text-white/90">{verifyMatches[0].trip?.from || "Origin"} → {verifyMatches[0].trip?.to || "Destination"}</p>
+                <p className="mt-1 text-[11px] text-white/65">Ticket {verifyMatches[0].shortCode || ""}{verifyMatches[0].seatNumber ? ` · Seat ${verifyMatches[0].seatNumber}` : ""}</p>
+              </div>
+            )}
             <p className="mt-5 text-[13px] font-semibold text-white/85 text-center">Hold the passenger&apos;s QR code inside the square. It scans automatically.</p>
             <p className="mt-1 text-[11px] text-white/55 text-center">Only verified tickets for {agentBranch} can be checked in.</p>
             {scanError && <div className="mt-4 w-full max-w-xl bg-rose-500/15 border border-rose-400/30 text-rose-100 rounded-xl p-3 text-[12px]">{scanError}</div>}
