@@ -7,6 +7,7 @@ import { ArrowRight, X, User, Lock } from "lucide-react";
 import { useApp } from "@/context/app-context";
 import { supabase } from "@/lib/supabase";
 import { normalizePhone } from "@/lib/api";
+import ProfilePage from "@/app/profile/page";
 
 export default function UserLoginPage() {
   return (
@@ -131,11 +132,17 @@ function UserLoginContent() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4 font-sans">
+    <div className="fixed inset-0 z-[100] overflow-y-auto font-sans">
+      <div className="min-h-full">
+        <div className="pointer-events-none">
+          <ProfilePage />
+        </div>
+      </div>
+      <div className="absolute inset-0 z-10 bg-slate-900/20 flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-sm bg-white border border-slate-200 rounded-[28px] shadow-2xl overflow-hidden p-6 relative max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-md bg-white border border-slate-200 rounded-[28px] shadow-2xl overflow-hidden p-7 relative max-h-[90vh] overflow-y-auto"
       >
         <button
           onClick={() => router.back()}
@@ -206,6 +213,19 @@ function UserLoginContent() {
             </div>
           </div>
 
+          {!isSignUp && (
+            <div className="flex justify-end -mt-1">
+              <a
+                href="https://wa.me/250796919900?text=Hello%20Urugendo%2C%20I%20need%20help%20resetting%20my%20password."
+                target="_blank"
+                rel="noreferrer"
+                className="text-[12px] font-semibold text-primary hover:underline"
+              >
+                Forgot password?
+              </a>
+            </div>
+          )}
+
           {error && (
             <p className="text-[12px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 p-2.5 rounded-xl text-center">
               {error}
@@ -241,6 +261,7 @@ function UserLoginContent() {
           </button>
         </div>
       </motion.div>
+      </div>
     </div>
   );
 }
