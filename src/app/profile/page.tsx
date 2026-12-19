@@ -273,27 +273,21 @@ export default function ProfilePage() {
         </div>
       </motion.div>
 
-      {/* Log Out / Sign In Action */}
-      <div className="mx-5">
-        <motion.button
-          whileTap={{ scale: 0.98 }}
-          onClick={handleAuthAction}
-          className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-[14.5px] transition-colors cursor-pointer shadow-xs ${
-            isLoggedIn
-              ? "bg-rose-50 text-rose-600 border border-rose-200"
-              : "bg-primary text-white"
-          }`}
-        >
-          {isLoggedIn ? (
-            <>
-              <LogOut size={17} /> Sign Out of Account
-            </>
-          ) : (
-            <>
-              <LogIn size={17} /> Sign In / Log In
-            </>
-          )}
-        </motion.button>
+      {/* Account access */}
+      <div className="mx-5 flex gap-2">
+        {isLoggedIn ? (
+          <motion.button whileTap={{ scale: 0.98 }} onClick={handleAuthAction}
+            className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 font-bold text-[14px]">
+            <LogOut size={17} /> Sign Out of Account
+          </motion.button>
+        ) : (
+          <>
+            <motion.button whileTap={{ scale: 0.98 }} onClick={() => router.push("/user-login?mode=signup")}
+              className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-slate-900 bg-white text-slate-900 font-bold text-[13.5px]">Create Account</motion.button>
+            <motion.button whileTap={{ scale: 0.98 }} onClick={() => router.push("/user-login?mode=signin")}
+              className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-white font-bold text-[13.5px] shadow-xs"><LogIn size={17} /> Log In</motion.button>
+          </>
+        )}
       </div>
 
       {/* Change Password Modal */}
