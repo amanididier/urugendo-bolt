@@ -130,13 +130,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (session?.user) {
         const meta = session.user.user_metadata || {};
-        const resolvedName = meta.full_name || meta.name || session.user.email?.split("@")[0] || "Traveler";
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name, phone, role")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        if (!active) return;
+
+        const cachedName = localStorage.getItem("urugendo_user_name") || "";
+        const usableName = (value: unknown) =>
+          typeof value === "string" && value.trim() && !/^travell?er\s*\d*$/i.test(value.trim());
+        const resolvedName = (usableName(profile?.full_name) ? profile.full_name : "") ||
+          (usableName(meta.full_name) ? meta.full_name : "") ||
+          (usableName(meta.name) ? meta.name : "") ||
+          (usableName(cachedName) ? cachedName : "") || "Passenger";
         const resolvedEmail = session.user.email || "";
-        const resolvedPhone = meta.phone || "";
+        const resolvedPhone = profile?.phone || meta.phone || session.user.phone || localStorage.getItem("urugendo_user_phone") || "";
         const resolvedAvatar = meta.avatar_url || meta.picture || meta.photo_url || "";
 
         const savedRole = localStorage.getItem("urugendo_role");
-        const metadataRole = String(meta.account_type || meta.role || "").toLowerCase();
+        const metadataRole = String(profile?.role || meta.account_type || meta.role || "").toLowerCase();
         const role: UserRole = isAgencySurface
           ? (savedRole === "manager" || metadataRole === "manager" ? "manager" : "agent")
           : "passenger";
@@ -144,7 +157,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIsLoggedInState(true);
         setUserNameState(resolvedName);
         setUserEmailState(resolvedEmail);
-        if (resolvedPhone) setUserPhoneState(resolvedPhone);
+        setUserPhoneState(resolvedPhone);
         setUserAvatarUrl(resolvedAvatar);
         setUserRoleState(role);
 
