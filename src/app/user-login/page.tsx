@@ -132,7 +132,7 @@ function UserLoginContent() {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto font-sans">
+    <div className="absolute inset-0 z-[100] overflow-y-auto font-sans">
       <div className="min-h-full">
         <div className="pointer-events-none">
           <ProfilePage />
