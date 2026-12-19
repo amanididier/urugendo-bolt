@@ -19,6 +19,7 @@ import {
 import { fetchBookingsByUser } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import type { Booking } from "@/lib/types";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 
 const tabs = ["Upcoming", "Past"] as const;
 type Tab = (typeof tabs)[number];
@@ -384,10 +385,11 @@ export default function TicketsPage() {
               exit={{ opacity: 0 }}
               className="flex flex-col items-center justify-center py-20"
             >
-              <div className="text-[13px] text-slate-400 font-semibold animate-pulse">
-                {language === "RW"
-                  ? "Amatike arimo kuzana..."
-                  : "Loading tickets..."}
+              <div className="flex flex-col items-center gap-3">
+                <DualArc className="size-12 text-primary" />
+                <p className="text-[13px] text-slate-400 font-semibold">
+                  {language === "RW" ? "Amatike arimo kuzana..." : "Loading tickets..."}
+                </p>
               </div>
             </motion.div>
           ) : activeTab === "Upcoming" && upcomingBookings.length === 0 ? (
