@@ -29,7 +29,7 @@ export function normalizePhone(phone: string): string | null {
 
 // Passenger-facing Rwanda phone display: use the national 07xx format.
 export function formatRwandaPhoneForDisplay(phone: string): string {
-  const digits = (phone || "").replace(/\\D/g, "");
+  const digits = (phone || "").replace(/\D/g, "");
   if (digits.startsWith("250") && digits.length === 12 && digits[3] === "7") {
     return "0" + digits.slice(3);
   }
