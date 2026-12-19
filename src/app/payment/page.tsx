@@ -159,7 +159,7 @@ export default function PaymentPage() {
           passengerName,
           passengerPhone: cleanPhone,
           passengerCount: groupCount,
-          momoName: momoName.trim(),
+          momoName: passengerName,
           momoNumber: cleanPhone,
         },
       });
