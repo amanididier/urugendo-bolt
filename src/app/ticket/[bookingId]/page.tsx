@@ -203,61 +203,12 @@ export default function TicketDetailPage() {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [showSaveReminder, setShowSaveReminder] = useState(false);
   const [showAccountPrompt, setShowAccountPrompt] = useState(false);
 
   // Dynamic branch contact phone state
   const [dynamicBranchPhone, setDynamicBranchPhone] = useState(DEFAULT_PHONE);
 
   const pdfCardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!booking || !ticketStatusAuthoritative) return;
-    const status = String(booking.status || "").toLowerCase();
-    const paymentVerified = booking.payment_status === "verified";
-    if (!["confirmed", "active", "upcoming"].includes(status) || !paymentVerified) return;
-    const reminderKey = `urugendo_ticket_save_reminder_${booking.id}`;
-    if (localStorage.getItem(reminderKey)) return;
-    localStorage.setItem(reminderKey, "true");
-    setShowSaveReminder(true);
-  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative]);
-
-  useEffect(() => {
-    if (!booking || !ticketStatusAuthoritative || isLoggedIn || showSaveReminder) return;
-    const status = String(booking.status || "").toLowerCase();
-    if (!["confirmed", "active", "upcoming"].includes(status) || booking.payment_status !== "verified") return;
-
-    const seenKey = `urugendo_account_prompt_seen_${booking.id}`;
-    if (localStorage.getItem(seenKey)) return;
-    localStorage.setItem(seenKey, "true");
-
-    let promptState = { completedTickets: 0, dismissals: 0, lastPromptAtTicket: 0 };
-    try {
-      const stored = localStorage.getItem("urugendo_account_prompt_state_v1");
-      if (stored) promptState = { ...promptState, ...JSON.parse(stored) };
-    } catch {}
-    promptState.completedTickets += 1;
-    const ticketsSinceLastPrompt = promptState.completedTickets - promptState.lastPromptAtTicket;
-    const shouldPrompt =
-      (promptState.dismissals === 0 && promptState.completedTickets === 1) ||
-      (promptState.dismissals === 1 && ticketsSinceLastPrompt >= 1) ||
-      (promptState.dismissals >= 2 && ticketsSinceLastPrompt >= 3);
-
-    if (shouldPrompt) {
-      promptState.lastPromptAtTicket = promptState.completedTickets;
-      setShowAccountPrompt(true);
-    }
-    localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(promptState));
-  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative, isLoggedIn, showSaveReminder]);
-
-  const dismissAccountPrompt = () => {
-    try {
-      const state = JSON.parse(localStorage.getItem("urugendo_account_prompt_state_v1") || "{}");
-      state.dismissals = Number(state.dismissals || 0) + 1;
-      localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(state));
-    } catch {}
-    setShowAccountPrompt(false);
-  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1095,27 +1046,6 @@ export default function TicketDetailPage() {
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {showSaveReminder && !isPending && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm px-5 py-8">
-          <motion.div initial={{ opacity: 0, y: 18, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-            className="w-full max-w-sm rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl"
-            role="dialog" aria-modal="true" aria-labelledby="ticket-save-reminder-title">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-[#00B14F]">
-              <ShieldCheck size={28} />
-            </div>
-            <h2 id="ticket-save-reminder-title" className="text-center text-[19px] font-extrabold tracking-tight text-slate-900">{t.saveReminderTitle}</h2>
-            <p className="mt-2 text-center text-[13px] leading-relaxed text-slate-500">{t.saveReminderDesc}</p>
-            <button onClick={async () => { const saved = await handleDownload(); if (saved) setShowSaveReminder(false); }}
-              disabled={isDownloading}
-              className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#00B14F] text-[14px] font-extrabold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60">
-              <Download size={17} />{isDownloading ? t.downloading : t.downloadTicket}
-            </button>
-            <button onClick={() => setShowSaveReminder(false)}
-              className="mt-2 h-11 w-full rounded-2xl bg-slate-100 text-[13px] font-bold text-slate-600 transition active:scale-[0.98]">{t.saveReminderLater}</button>
-          </motion.div>
         </div>
       )}
 
