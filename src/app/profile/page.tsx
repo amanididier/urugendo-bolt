@@ -23,7 +23,6 @@ import { useNotifications } from "@/lib/notifications";
 export default function ProfilePage() {
   const router = useRouter();
   const {
-    bookings,
     language,
     setLanguage,
     isLoggedIn,
@@ -40,6 +39,8 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [totalTrips, setTotalTrips] = useState(0);
+  const [totalTripsLoading, setTotalTripsLoading] = useState(true);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,9 +85,70 @@ export default function ProfilePage() {
     }
   };
 
-  const totalTrips = bookings.filter(
-    (b) => b.status === "past" || b.status === "used" || b.status === "boarded",
-  ).length;
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const loadTotalTrips = async () => {
+      setTotalTripsLoading(true);
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          // Include pending, confirmed and completed reservations in the lifetime
+          // total; only cancelled/rejected bookings are excluded.
+          const { count, error } = await supabase
+            .from("bookings")
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", user.id)
+            .neq("status", "cancelled")
+            .neq("status", "rejected");
+          if (error) throw error;
+          if (active) setTotalTrips(count || 0);
+
+          channel = supabase
+            .channel(`passenger-total-trips-${user.id}`)
+            .on("postgres_changes", {
+              event: "*",
+              schema: "public",
+              table: "bookings",
+              filter: `user_id=eq.${user.id}`,
+            }, () => { void loadTotalTrips(); })
+            .subscribe();
+        } else {
+          // Guest bookings are device-local; deduplicate saved snapshots by id.
+          const guestBookings = new Map<string, any>();
+          const add = (booking: any) => {
+            if (!booking?.id || ["cancelled", "rejected"].includes(String(booking.status || "").toLowerCase())) return;
+            guestBookings.set(String(booking.id), booking);
+          };
+          try {
+            JSON.parse(localStorage.getItem("guest_bookings") || "[]").forEach(add);
+            const ids = JSON.parse(localStorage.getItem("urugendo_saved_ticket_ids") || "[]") as string[];
+            ids.forEach((id) => {
+              const raw = localStorage.getItem(`urugendo_saved_ticket_${id}`);
+              if (raw) add(JSON.parse(raw));
+            });
+            const latest = localStorage.getItem("latest_booking");
+            if (latest) add(JSON.parse(latest));
+          } catch (error) {
+            console.warn("[profile] Could not read guest booking snapshots:", error);
+          }
+          if (active) setTotalTrips(guestBookings.size);
+        }
+      } catch (error) {
+        console.error("[profile] Could not load passenger trip total:", error);
+        if (active) setTotalTrips(0);
+      } finally {
+        if (active) setTotalTripsLoading(false);
+      }
+    };
+
+    void loadTotalTrips();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleLanguageToggle = () => {
     setLanguage(language === "EN" ? "RW" : "EN");
@@ -148,7 +210,7 @@ export default function ProfilePage() {
       >
         <div className="text-center flex-1">
           <div className="text-[28px] font-black text-primary tracking-tight">
-            {totalTrips}
+            {totalTripsLoading ? "…" : totalTrips.toLocaleString()}
           </div>
           <div className="text-[12px] font-bold text-slate-500 uppercase tracking-wider">
             {t("totalTrips", language)}
