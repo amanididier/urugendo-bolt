@@ -284,8 +284,25 @@ function ManagerPerformanceChart({
                 const y = top + plotHeight - height;
                 return <g key={row.name + index}>
                   <rect x={x} y={top} width={barWidth} height={plotHeight} rx="7" fill="#F5F7FA" />
-                  <rect x={x} y={y} width={barWidth} height={height} rx="7" fill="#10B981" />
-                  <text x={x + barWidth / 2} y={Math.max(12, y - 7)} textAnchor="middle" fill="#334155" fontSize="9" fontWeight="700">{formatValue(value)}</text>
+                  <motion.rect
+                    x={x}
+                    initial={{ y: top + plotHeight, height: 0, opacity: 0.65 }}
+                    animate={{ y, height, opacity: 1 }}
+                    transition={{ duration: 0.75, delay: Math.min(index * 0.07, 0.42), ease: [0.22, 1, 0.36, 1] }}
+                    width={barWidth}
+                    rx="7"
+                    fill="#10B981"
+                  />
+                  <motion.text
+                    x={x + barWidth / 2}
+                    initial={{ y: top + plotHeight - 4, opacity: 0 }}
+                    animate={{ y: Math.max(12, y - 7), opacity: 1 }}
+                    transition={{ duration: 0.65, delay: Math.min(index * 0.07 + 0.12, 0.54), ease: "easeOut" }}
+                    textAnchor="middle"
+                    fill="#334155"
+                    fontSize="9"
+                    fontWeight="700"
+                  >{formatValue(value)}</motion.text>
                   <text x={x + barWidth / 2} y={chartHeight - 20} textAnchor="middle" fill="#64748B" fontSize="9">{row.name.length > 11 ? row.name.slice(0, 10) + "…" : row.name}</text>
                 </g>;
               })}
