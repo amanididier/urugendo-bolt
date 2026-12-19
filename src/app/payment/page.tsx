@@ -9,9 +9,7 @@ import {
   Phone,
   AlertCircle,
   Loader2,
-  Clock,
-  Pencil,
-  Check,
+  Clock,  Check,
   Users,
   ChevronDown,
   Sparkles,
@@ -47,9 +45,7 @@ export default function PaymentPage() {
   const [momoName, setMomoName] = useState(userName || "");
   const [editablePassengerName, setEditablePassengerName] = useState(
     userName || "",
-  );
-  const [isEditingName, setIsEditingName] = useState(false);
-  const [state, setState] = useState<PayState>("idle");
+  );  const [state, setState] = useState<PayState>("idle");
   const [error, setError] = useState("");
   const [, setReferenceId] = useState("");
   const [branchMomoCode, setBranchMomoCode] = useState<string | null>(null);
@@ -351,7 +347,7 @@ export default function PaymentPage() {
           <div className="border-t border-border" />
           <div className="flex justify-between items-center">
             <span className="text-[14px] text-text-muted">{language === "RW" ? "Itariki y’urugendo" : "Travel date"}</span>
-            <span className="text-[14px] font-semibold text-text-primary">{selectedTrip.date}</span>
+            <span className="text-[14px] font-semibold text-text-primary">{selectedTrip.date || search.date || "Date unavailable"}</span>
           </div>
           <div className="border-t border-border" />
           <div className="flex justify-between items-center">
