@@ -150,6 +150,7 @@ function LoginContent() {
       }
       if (data) {
         setOperators(data);
+        setManagerAgency((current) => current || data[0]?.name || "");
         // Single-agency fast path: auto-select when only one exists
         if (data.length === 1) {
           setSelectedOperator(data[0]);
@@ -653,6 +654,9 @@ function LoginContent() {
           break;
         case "bad_password":
           setManagerError("Incorrect password.");
+          break;
+        case "rate_limited":
+          setManagerError("Too many failed attempts. Please wait 15 minutes before trying again.");
           break;
         default:
           setManagerError("Authentication failed. Please try again.");
