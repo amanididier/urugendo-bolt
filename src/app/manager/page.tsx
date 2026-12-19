@@ -213,6 +213,95 @@ function SectionHeader({
   );
 }
 
+
+type ChartMetric = "revenue" | "passengers";
+
+function ManagerPerformanceChart({
+  rows,
+  period,
+  loading,
+}: {
+  rows: { name: string; revenue: number; passengers: number }[];
+  period: string;
+  loading: boolean;
+}) {
+  const [metric, setMetric] = useState<ChartMetric>("revenue");
+  const maxValue = Math.max(1, ...rows.map((row) => metric === "revenue" ? row.revenue : row.passengers));
+  const chartWidth = Math.max(560, rows.length * 92);
+  const chartHeight = 228;
+  const left = 42;
+  const right = 18;
+  const top = 18;
+  const bottom = 48;
+  const plotWidth = chartWidth - left - right;
+  const plotHeight = chartHeight - top - bottom;
+  const barSlot = rows.length ? plotWidth / rows.length : plotWidth;
+  const barWidth = Math.min(42, barSlot * 0.56);
+  const formatValue = (value: number) => metric === "revenue"
+    ? (value >= 1000000 ? `RWF ${(value / 1000000).toFixed(1)}m` : value >= 1000 ? `RWF ${(value / 1000).toFixed(1)}k` : `RWF ${value.toLocaleString()}`)
+    : value.toLocaleString();
+
+  return (
+    <section className="rounded-[26px] border border-slate-200/80 bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,0.045)] space-y-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-[14px] font-extrabold tracking-tight text-slate-900">Branch performance</h3>
+          <p className="mt-1 text-[11px] font-medium text-slate-500">{period} · Across your agency</p>
+        </div>
+        <div className="flex rounded-xl bg-slate-100 p-1 shrink-0">
+          {(["revenue", "passengers"] as ChartMetric[]).map((item) => (
+            <button key={item} type="button" onClick={() => setMetric(item)}
+              className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold capitalize transition-all ${metric === item ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      {loading ? (
+        <div className="h-[220px] flex items-center justify-center text-[12px] font-medium text-slate-400">Updating branch performance…</div>
+      ) : rows.length === 0 ? (
+        <div className="h-[180px] flex flex-col items-center justify-center text-center">
+          <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2"><Building2 size={18} /></div>
+          <p className="text-[12px] font-bold text-slate-700">No branch data yet</p>
+          <p className="text-[11px] text-slate-400 mt-1">Performance will appear when branches have activity.</p>
+        </div>
+      ) : (
+        <>
+          <div className="overflow-x-auto -mx-1 px-1">
+            <svg width={chartWidth} height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label={`Branch ${metric} chart for ${period}`} className="block">
+              {[0, 1, 2, 3].map((step) => {
+                const y = top + (plotHeight / 3) * step;
+                return <g key={step}>
+                  <line x1={left} x2={chartWidth - right} y1={y} y2={y} stroke="#E9EEF4" strokeDasharray="3 5" />
+                  <text x={left - 8} y={y + 4} textAnchor="end" fill="#94A3B8" fontSize="9">{formatValue(maxValue * (1 - step / 3))}</text>
+                </g>;
+              })}
+              {rows.map((row, index) => {
+                const value = metric === "revenue" ? row.revenue : row.passengers;
+                const height = Math.max(value > 0 ? 3 : 0, (value / maxValue) * plotHeight);
+                const x = left + index * barSlot + (barSlot - barWidth) / 2;
+                const y = top + plotHeight - height;
+                return <g key={row.name + index}>
+                  <rect x={x} y={top} width={barWidth} height={plotHeight} rx="7" fill="#F5F7FA" />
+                  <rect x={x} y={y} width={barWidth} height={height} rx="7" fill="#10B981" />
+                  <text x={x + barWidth / 2} y={Math.max(12, y - 7)} textAnchor="middle" fill="#334155" fontSize="9" fontWeight="700">{formatValue(value)}</text>
+                  <text x={x + barWidth / 2} y={chartHeight - 20} textAnchor="middle" fill="#64748B" fontSize="9">{row.name.length > 11 ? row.name.slice(0, 10) + "…" : row.name}</text>
+                </g>;
+              })}
+            </svg>
+          </div>
+          <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+            <span className="flex items-center gap-2 text-[10px] font-semibold text-slate-500"><span className="w-2 h-2 rounded-sm bg-emerald-500" /> {metric === "revenue" ? "Total revenue" : "Total passengers"}</span>
+            <span className="text-[11px] font-extrabold tabular-nums text-slate-900">
+              {formatValue(rows.reduce((sum, row) => sum + (metric === "revenue" ? row.revenue : row.passengers), 0))}
+            </span>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Main Component                                                     */
 /* ------------------------------------------------------------------ */
@@ -524,8 +613,22 @@ export default function AgencyManagerApp() {
   // onto the selected slice of the manifest math.
   const branchStats = branches.map((branch) => {
     const stats = periodStats[branch.id];
-    return { branch, stats: { passengers: stats?.urugendoPassengers ?? 0, revenue: 0 } };
+    return {
+      branch,
+      stats: {
+        passengers: stats?.passengers ?? 0,
+        revenue: stats?.revenue ?? 0,
+      },
+    };
   });
+  const chartRows = branches.map((branch) => {
+    const stats = periodStats[branch.id];
+    return {
+      name: branch.name,
+      revenue: stats?.revenue ?? 0,
+      passengers: stats?.passengers ?? 0,
+    };
+  }).sort((a, b) => b.revenue - a.revenue);
 
   /* ---------------------------------------------------------------- */
   /*  Actions                                                          */
@@ -1055,8 +1158,8 @@ export default function AgencyManagerApp() {
   /* ---------------------------------------------------------------- */
 
   return (
-    <div className="relative h-full w-full bg-[#F5F7FA] text-text-primary font-sans flex flex-col overflow-hidden">
-      <div className="flex-1 overflow-y-auto pb-20">
+    <div className="relative min-h-screen w-full bg-[#F5F7FA] text-text-primary font-sans flex flex-col">
+      <div className="flex-1 overflow-y-auto pb-28">
         {/* ── HOME ──────────────────────────────────────────────── */}
         {activeTab === "home" && (
           <>
@@ -1146,16 +1249,11 @@ export default function AgencyManagerApp() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowAddBranchModal(true)}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-primary text-white font-bold text-xs shadow-md active:scale-[0.98] transition-transform cursor-pointer"
-                >
-                  <PlusCircle size={15} />
-                  Add New Branch
-                </button>
-              </div>
+              <ManagerPerformanceChart
+                rows={chartRows}
+                period={periodLabel(selectedPeriod, customDate)}
+                loading={statsLoading}
+              />
             </div>
           </>
         )}
@@ -1841,7 +1939,7 @@ export default function AgencyManagerApp() {
       </AnimatePresence>
 
       {/* ── NAV BAR ────────────────────────────────────────────── */}
-      <div className="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-lg border-t border-border px-6 py-2 flex justify-around items-center z-40">
+      <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-slate-200/80 px-5 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] flex justify-around items-center z-40 shadow-[0_-8px_28px_rgba(15,23,42,0.05)]">
         {(
           [
             { key: "home" as Tab, label: "Dashboard", icon: LayoutDashboard },
