@@ -170,15 +170,30 @@ function getTerminalName(city?: string): string {
   return `${getCityName(city)} Central Terminal`;
 }
 
-function saveTicketSnapshot(booking: Booking) {
-  if (typeof window === "undefined" || !booking?.id) return;
+const MAX_GUEST_SAVED_TICKETS = 10;
+
+function saveTicketSnapshot(booking: Booking, isLoggedIn: boolean): boolean {
+  if (typeof window === "undefined" || !booking?.id) return false;
   try {
+    const savedIds = JSON.parse(localStorage.getItem("urugendo_saved_ticket_ids") || "[]") as string[];
+    const uniqueIds = Array.from(new Set(savedIds)).slice(0, MAX_GUEST_SAVED_TICKETS);
+    // Keep the guest's local ticket history capped at ten, even for people
+    // who already had older copies saved before this limit was introduced.
+    for (const oldId of savedIds) {
+      if (!uniqueIds.includes(oldId)) localStorage.removeItem(`urugendo_saved_ticket_${oldId}`);
+    }
+    if (!isLoggedIn && !uniqueIds.includes(booking.id) && uniqueIds.length >= MAX_GUEST_SAVED_TICKETS) {
+      localStorage.setItem("urugendo_saved_ticket_ids", JSON.stringify(uniqueIds));
+      return false;
+    }
     const snapshot = { ...booking, passengerPhone: undefined, momoAccountName: undefined };
     localStorage.setItem(`urugendo_saved_ticket_${booking.id}`, JSON.stringify(snapshot));
-    const savedIds = JSON.parse(localStorage.getItem("urugendo_saved_ticket_ids") || "[]") as string[];
-    localStorage.setItem("urugendo_saved_ticket_ids", JSON.stringify([booking.id, ...savedIds.filter((id) => id !== booking.id)].slice(0, 30)));
+    const nextIds = [booking.id, ...uniqueIds.filter((id) => id !== booking.id)];
+    localStorage.setItem("urugendo_saved_ticket_ids", JSON.stringify(isLoggedIn ? nextIds : nextIds.slice(0, MAX_GUEST_SAVED_TICKETS)));
+    return true;
   } catch (error) {
     console.warn("[ticket] unable to save local ticket copy:", error);
+    return false;
   }
 }
 
@@ -204,6 +219,7 @@ export default function TicketDetailPage() {
   const [shared, setShared] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showAccountPrompt, setShowAccountPrompt] = useState(false);
+  const [showTicketLimitPrompt, setShowTicketLimitPrompt] = useState(false);
 
   // Dynamic branch contact phone state
   const [dynamicBranchPhone, setDynamicBranchPhone] = useState(DEFAULT_PHONE);
@@ -276,7 +292,7 @@ export default function TicketDetailPage() {
         const refreshed = await fetchBookingById(bookingId).catch(() => null);
         if (refreshed) {
           setBooking(refreshed);
-          saveTicketSnapshot(refreshed);
+          if (!saveTicketSnapshot(refreshed, isLoggedIn)) setShowTicketLimitPrompt(true);
         } else {
           setBooking((current) => current ? {
             ...current,
@@ -303,7 +319,7 @@ export default function TicketDetailPage() {
           const { data: guestData, error: guestError } = await supabase.functions.invoke('guest-checkout?action=ticket', { body: { bookingId, guestToken } });
           if (!guestError && guestData?.booking) {
             found = mapGuestBooking(guestData.booking);
-            saveTicketSnapshot(found);
+            if (!saveTicketSnapshot(found, isLoggedIn)) setShowTicketLimitPrompt(true);
             setTicketStatusAuthoritative(true);
           }
         } else {
@@ -339,7 +355,7 @@ export default function TicketDetailPage() {
 
         if (found) {
           setBooking(found);
-          if (found.payment_status === "verified") saveTicketSnapshot(found);
+          if (found.payment_status === "verified") if (!saveTicketSnapshot(found, isLoggedIn)) setShowTicketLimitPrompt(true);
 
           // Batch 3: look up real branch phone from the branches table.
           // booking.branchId is populated by formatBookingData in api.ts.
@@ -392,7 +408,7 @@ export default function TicketDetailPage() {
           if (!cancelled && !ticketError && ticketData?.booking) {
             const updatedBooking = mapGuestBooking(ticketData.booking);
             setBooking(updatedBooking);
-            saveTicketSnapshot(updatedBooking);
+            if (!saveTicketSnapshot(updatedBooking, isLoggedIn)) setShowTicketLimitPrompt(true);
             setTicketStatusAuthoritative(true);
           }
           return;
@@ -1083,6 +1099,25 @@ export default function TicketDetailPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {showTicketLimitPrompt && !isLoggedIn && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/50 px-5 py-8 backdrop-blur-sm">
+          <motion.div initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            className="relative w-full max-w-sm rounded-[26px] border border-slate-200 bg-white p-6 text-center shadow-2xl"
+            role="dialog" aria-modal="true" aria-labelledby="ticket-limit-title">
+            <button type="button" aria-label="Close" onClick={() => setShowTicketLimitPrompt(false)}
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-800"><X size={18} /></button>
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#087A43]"><ShieldCheck size={25} /></div>
+            <h2 id="ticket-limit-title" className="text-[19px] font-extrabold tracking-tight text-[#087A43]">Your 10 guest tickets are full</h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-600">You’ve reached the limit of 10 tickets saved on this device. Create a free account or log in to save this ticket and keep all your journeys together.</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => router.push(`/user-login?mode=signup&redirect=${encodeURIComponent(`/ticket/${bookingId}`)}`)} className="h-11 rounded-xl border border-slate-900 bg-white text-[13px] font-extrabold text-slate-900 transition hover:bg-slate-50">Sign Up</button>
+              <button type="button" onClick={() => router.push(`/user-login?mode=signin&redirect=${encodeURIComponent(`/ticket/${bookingId}`)}`)} className="h-11 rounded-xl bg-[#087A43] text-[13px] font-extrabold text-white transition hover:bg-[#066638]">Log In</button>
+            </div>
+            <button type="button" onClick={() => setShowTicketLimitPrompt(false)} className="mt-3 w-full py-2 text-[12px] font-semibold text-slate-500 hover:text-slate-800">Continue without saving</button>
+          </motion.div>
         </div>
       )}
 
