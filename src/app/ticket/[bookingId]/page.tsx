@@ -355,7 +355,7 @@ export default function TicketDetailPage() {
 
         if (found) {
           setBooking(found);
-          if (found.payment_status === "verified") if (!saveTicketSnapshot(found, isLoggedIn)) setShowTicketLimitPrompt(true);
+          if (found.payment_status === "verified" && !saveTicketSnapshot(found, isLoggedIn)) setShowTicketLimitPrompt(true);
 
           // Batch 3: look up real branch phone from the branches table.
           // booking.branchId is populated by formatBookingData in api.ts.
@@ -424,7 +424,7 @@ export default function TicketDetailPage() {
 
     timer = setTimeout(poll, 1500);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [bookingId, guestToken]);
+  }, [bookingId, guestToken, isLoggedIn]);
 
   const copyShortCode = () => {
     if (booking?.shortCode) {
@@ -1121,7 +1121,7 @@ export default function TicketDetailPage() {
         </div>
       )}
 
-      {showAccountPrompt && !isLoggedIn && (
+      {showAccountPrompt && !isLoggedIn && !showTicketLimitPrompt && (
         <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/45 px-5 py-8 backdrop-blur-sm">
           <motion.div initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}
             className="relative w-full max-w-sm rounded-[28px] border border-slate-200 bg-white p-5 shadow-2xl"
