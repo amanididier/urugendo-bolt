@@ -1324,7 +1324,7 @@ export default function AgencyDashboard() {
                 value={searchSeat}
                 onChange={(event) => { setSearchSeat(event.target.value); setScanMessage(""); setVerifyResult(null); setVerifyMatches([]); setScanError(""); }}
                 onKeyDown={(event) => event.key === "Enter" && handleVerifySearch()}
-                placeholder="Search passenger booking code"
+                placeholder="Search name, phone or 4-digit ticket code"
                 className="w-full h-12 pl-10 pr-3 rounded-2xl bg-surface-secondary border border-border text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
                 aria-label="Search booking code"
               />
@@ -1463,7 +1463,7 @@ export default function AgencyDashboard() {
               <p className="text-[11px] text-white/60 font-semibold uppercase tracking-wider">Ticket scanner</p>
               <h2 className="text-[20px] font-extrabold">Scan at {agentBranch}</h2>
             </div>
-            <button onClick={() => setScannerOpen(false)} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center" aria-label="Close scanner"><X size={21} /></button>
+            <button onClick={() => { setScannerOpen(false); scannerOutcomeRef.current = "idle"; setScannerOutcome("idle"); }} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center" aria-label="Close scanner"><X size={21} /></button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-5 pb-10">
             <div className={`relative w-full max-w-[420px] aspect-square max-h-[min(78vw,420px)] rounded-[28px] overflow-hidden border-4 ${scannerOutcome === "valid" ? "border-emerald-400" : scannerOutcome === "invalid" ? "border-rose-500" : "border-white/80"} bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)] transition-colors duration-200`}>
