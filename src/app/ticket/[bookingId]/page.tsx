@@ -473,50 +473,58 @@ export default function TicketDetailPage() {
     window.open("tel:+250796919900", "_self");
   };
 
-  // High-Resolution PDF Generator
+  // Render the dedicated ticket template into a downloadable, print-ready PDF.
   const handleDownload = async (): Promise<boolean> => {
-    if (!pdfCardRef.current || isDownloading) return false;
+    const element = pdfCardRef.current;
+    if (!element || !booking || isDownloading) return false;
     setIsDownloading(true);
 
     try {
-      const { toPng } = await import("html-to-image");
-      const { jsPDF } = await import("jspdf");
+      // Wait for web fonts before rasterizing the ticket to avoid missing text.
+      if (document.fonts?.ready) await document.fonts.ready;
 
-      const element = pdfCardRef.current;
+      const [{ toPng }, { jsPDF }] = await Promise.all([
+        import("html-to-image"),
+        import("jspdf"),
+      ]);
 
       const dataUrl = await toPng(element, {
-        quality: 1.0,
-        pixelRatio: 3,
+        quality: 1,
+        pixelRatio: 2,
         backgroundColor: "#FFFFFF",
+        cacheBust: true,
+        skipAutoScale: true,
       });
 
-      const img = new Image();
-      img.src = dataUrl;
-      await new Promise((resolve) => {
-        img.onload = resolve;
-      });
+      const image = new Image();
+      image.src = dataUrl;
+      if (typeof image.decode === "function") {
+        await image.decode();
+      } else {
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("Ticket image could not be decoded"));
+        });
+      }
 
       const pdf = new jsPDF("landscape", "mm", "a5");
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
       const margin = 6;
-      const contentWidth = pdfWidth - margin * 2;
-      const contentHeight = (img.height * contentWidth) / img.width;
-      const yOffset = (pdfHeight - contentHeight) / 2;
+      const availableWidth = pageWidth - margin * 2;
+      const availableHeight = pageHeight - margin * 2;
+      const scale = Math.min(availableWidth / image.width, availableHeight / image.height);
+      const renderedWidth = image.width * scale;
+      const renderedHeight = image.height * scale;
+      const x = (pageWidth - renderedWidth) / 2;
+      const y = (pageHeight - renderedHeight) / 2;
 
-      pdf.addImage(
-        dataUrl,
-        "PNG",
-        margin,
-        yOffset,
-        contentWidth,
-        contentHeight,
-      );
-      pdf.save(`BoardingPass-${booking?.shortCode || "Pass"}.pdf`);
+      pdf.addImage(dataUrl, "PNG", x, y, renderedWidth, renderedHeight);
+      const safeCode = String(booking.shortCode || booking.id || "Pass").replace(/[^a-zA-Z0-9_-]/g, "-");
+      pdf.save(`Urugendo-Ticket-${safeCode}.pdf`);
       return true;
     } catch (error) {
-      console.error("PDF generation failed:", error);
+      console.error("[ticket] PDF generation failed:", error);
       alert("Could not save your ticket. Please try again.");
       return false;
     } finally {
@@ -611,8 +619,8 @@ export default function TicketDetailPage() {
 
   return (
     <div className="min-h-screen bg-slate-100/80 pb-12 font-sans antialiased">
-      {/* Off-Screen PDF Template */}
-      <div className="fixed -left-[9999px] top-0 pointer-events-none">
+      {/* Keep the export template inside the renderable viewport but behind the page. */}
+      <div className="fixed left-0 top-0 -z-10 pointer-events-none">
         <div
           ref={pdfCardRef}
           className="w-[840px] bg-white rounded-[28px] overflow-hidden p-0 font-sans shadow-2xl relative border-2 border-emerald-600/30 text-slate-900"
