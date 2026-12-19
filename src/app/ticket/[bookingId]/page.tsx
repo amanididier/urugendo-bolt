@@ -209,6 +209,43 @@ export default function TicketDetailPage() {
   const [dynamicBranchPhone, setDynamicBranchPhone] = useState(DEFAULT_PHONE);
 
   const pdfCardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!booking || !ticketStatusAuthoritative || isLoggedIn) return;
+    const status = String(booking.status || "").toLowerCase();
+    if (!["confirmed", "active", "upcoming"].includes(status) || booking.payment_status !== "verified") return;
+
+    const seenKey = `urugendo_account_prompt_seen_${booking.id}`;
+    if (localStorage.getItem(seenKey)) return;
+    localStorage.setItem(seenKey, "true");
+
+    let promptState = { completedTickets: 0, dismissals: 0, lastPromptAtTicket: 0 };
+    try {
+      const stored = localStorage.getItem("urugendo_account_prompt_state_v1");
+      if (stored) promptState = { ...promptState, ...JSON.parse(stored) };
+    } catch {}
+    promptState.completedTickets += 1;
+    const ticketsSinceLastPrompt = promptState.completedTickets - promptState.lastPromptAtTicket;
+    const shouldPrompt =
+      (promptState.dismissals === 0 && promptState.completedTickets === 1) ||
+      (promptState.dismissals === 1 && ticketsSinceLastPrompt >= 1) ||
+      (promptState.dismissals >= 2 && ticketsSinceLastPrompt >= 3);
+
+    if (shouldPrompt) {
+      promptState.lastPromptAtTicket = promptState.completedTickets;
+      setShowAccountPrompt(true);
+    }
+    localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(promptState));
+  }, [booking?.id, booking?.status, booking?.payment_status, ticketStatusAuthoritative, isLoggedIn]);
+
+  const dismissAccountPrompt = () => {
+    try {
+      const state = JSON.parse(localStorage.getItem("urugendo_account_prompt_state_v1") || "{}");
+      state.dismissals = Number(state.dismissals || 0) + 1;
+      localStorage.setItem("urugendo_account_prompt_state_v1", JSON.stringify(state));
+    } catch {}
+    setShowAccountPrompt(false);
+  };
+
 
   useEffect(() => {
     if (typeof window === "undefined") return;
