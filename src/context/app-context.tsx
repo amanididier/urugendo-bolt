@@ -130,7 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       if (session?.user) {
         const meta = session.user.user_metadata || {};
-        const { data: profile } = await supabase
+        const { data: profile } = await authClient
           .from("profiles")
           .select("full_name, phone, role")
           .eq("id", session.user.id)
