@@ -1084,48 +1084,98 @@ export default function AgencyDashboard() {
     let stream: MediaStream | null = null;
     let frame = 0;
     let detecting = false;
+    let lastScanAt = 0;
+
     const startScanner = async () => {
       try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access is unavailable in this browser.");
+        setScanError("");
+        if (!window.isSecureContext) {
+          throw new Error("Camera access requires a secure connection. Open Urugendo over HTTPS.");
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("This browser cannot open the camera. Open the installed Urugendo PWA in Chrome and allow camera access.");
+        }
+
         const Detector = (window as any).BarcodeDetector;
-        if (!Detector) throw new Error("Automatic QR scanning is not supported in this browser. Please use the booking-code search instead.");
+        if (!Detector) {
+          throw new Error("QR scanning is not available in this browser. Open Urugendo in the latest Chrome browser or use the booking-code search.");
+        }
+        const supportedFormats = typeof Detector.getSupportedFormats === "function"
+          ? await Detector.getSupportedFormats()
+          : ["qr_code"];
+        if (!supportedFormats.includes("qr_code")) {
+          throw new Error("This browser does not support QR scanning. Please use the booking-code search.");
+        }
+
         const detector = new Detector({ formats: ["qr_code"] });
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        });
+
         if (!active || !scannerVideoRef.current) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
-        scannerVideoRef.current.srcObject = stream;
-        await scannerVideoRef.current.play();
-        const scanFrame = async () => {
-          if (!active || !scannerVideoRef.current || detecting || scannerOutcomeRef.current !== "idle") {
-            if (active && scannerOutcomeRef.current === "idle") frame = requestAnimationFrame(scanFrame);
-            return;
-          }
-          detecting = true;
-          try {
-            const codes = await detector.detect(scannerVideoRef.current);
-            if (codes?.length && codes[0]?.rawValue) {
-              await handleScanQrCode(codes[0].rawValue);
+
+        const video = scannerVideoRef.current;
+        video.setAttribute("playsinline", "true");
+        video.muted = true;
+        video.srcObject = stream;
+        await video.play();
+
+        const scanFrame = async (timestamp: number) => {
+          if (!active) return;
+          if (timestamp - lastScanAt >= 110 && !detecting && scannerOutcomeRef.current === "idle" && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+            lastScanAt = timestamp;
+            detecting = true;
+            try {
+              const codes = await detector.detect(video);
+              const value = codes?.find((code: { rawValue?: string }) => code.rawValue)?.rawValue;
+              if (value && active && scannerOutcomeRef.current === "idle") {
+                await handleScanQrCode(value);
+              }
+            } catch (error) {
+              console.warn("[Urugendo scanner] QR frame could not be decoded:", error);
+            } finally {
               detecting = false;
-              if (active) frame = requestAnimationFrame(scanFrame);
-              return;
             }
-          } catch {}
-          detecting = false;
-          if (active) frame = requestAnimationFrame(scanFrame);
+          }
+          if (active && scannerOutcomeRef.current === "idle") {
+            frame = requestAnimationFrame(scanFrame);
+          }
         };
         frame = requestAnimationFrame(scanFrame);
       } catch (error) {
-        if (active) setScanError(error instanceof Error ? error.message : "Could not start the camera.");
+        if (active) {
+          const message = error instanceof Error ? error.message : "Could not start the camera.";
+          const cameraError = error as DOMException;
+          if (cameraError?.name === "NotAllowedError" || cameraError?.name === "PermissionDeniedError") {
+            setScanError("Camera permission is blocked. Allow camera access for Urugendo in your browser or phone settings, then reopen the scanner.");
+          } else if (cameraError?.name === "NotFoundError") {
+            setScanError("No camera was found on this device.");
+          } else if (cameraError?.name === "NotReadableError") {
+            setScanError("The camera is already being used by another app. Close it and try again.");
+          } else {
+            setScanError(message);
+          }
+        }
       }
     };
+
     void startScanner();
     return () => {
       active = false;
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
-      if (scannerVideoRef.current) scannerVideoRef.current.srcObject = null;
+      if (scannerVideoRef.current) {
+        scannerVideoRef.current.pause();
+        scannerVideoRef.current.srcObject = null;
+      }
     };
   }, [scannerOpen]);
 
