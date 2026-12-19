@@ -39,8 +39,7 @@ function UserLoginContent() {
     language,
   } = useApp();
 
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [authMethod, setAuthMethod] = useState<"phone" | "email">("phone");
+  const [isSignUp, setIsSignUp] = useState(searchParams.get("mode") === "signup");
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -159,11 +158,11 @@ function UserLoginContent() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 font-sans">
+    <div className="fixed inset-0 z-50 bg-slate-50 flex items-center justify-center p-4 font-sans">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-md bg-white/95 backdrop-blur-2xl border border-white/40 rounded-[32px] shadow-2xl overflow-hidden p-6 relative max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-sm bg-white border border-slate-200 rounded-[28px] shadow-xl overflow-hidden p-6 relative max-h-[92vh] overflow-y-auto"
       >
         <button
           onClick={() => router.back()}
@@ -176,7 +175,7 @@ function UserLoginContent() {
           <div className="w-14 h-14 rounded-full bg-white border border-slate-100 shadow-sm flex items-center justify-center mx-auto mb-3 p-2">
             <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-full h-full object-contain" />
           </div>
-          <h2 className="text-[22px] font-black text-slate-900 tracking-tight">
+          <h2 className="text-[22px] font-black text-[#087A43] tracking-tight">
             {isSignUp
               ? language === "RW"
                 ? "Fungura Konti ya Urugendo"
@@ -196,54 +195,9 @@ function UserLoginContent() {
           </p>
         </div>
 
-        {/* Mode Selector */}
-        <div className="bg-slate-100 p-1 rounded-2xl flex gap-1 mb-4">
-          <button
-            type="button"
-            onClick={() => setAuthMethod("phone")}
-            className={`flex-1 py-2 rounded-xl text-[12px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              authMethod === "phone"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <Phone size={14} />{" "}
-            {isSignUp
-              ? language === "RW"
-                ? "Kwiyandikisha Byihuse"
-                : "Quick Sign Up"
-              : language === "RW"
-                ? "Kwinjira Byihuse"
-                : "Quick Sign In"}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setAuthMethod("email");
-              handleGoogleLogin();
-            }}
-            className="flex-1 py-2 rounded-xl text-[12px] font-bold flex items-center justify-center gap-1.5 bg-white text-slate-900 shadow-sm transition-all cursor-pointer hover:bg-slate-50"
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.18v3.15C3.17 21.32 7.23 24 12 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.6H1.18C.43 8.12 0 9.82 0 12s.43 3.88 1.18 5.4l4.09-3.16z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.68 1.18 6.6l4.09 3.15c.95-2.85 3.6-4.96 6.73-4.96z"
-              />
-            </svg>
-            Google Sign-In
-          </button>
+        <div className="mb-3">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#00A85A]">Quick {isSignUp ? "Sign Up" : "Sign In"}</p>
+          <p className="mt-1 text-[12px] text-slate-500">Use your phone number and password to continue.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -375,6 +329,20 @@ function UserLoginContent() {
             <ArrowRight size={16} />
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-slate-200" /><span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">or</span><span className="h-px flex-1 bg-slate-200" />
+        </div>
+        <button type="button" onClick={handleGoogleLogin} disabled={loading}
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-2xl border border-slate-300 bg-white text-[13px] font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60">
+          <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.13 0-5.78-2.11-6.73-4.96H1.18v3.15C3.17 21.32 7.23 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.24c-.25-.72-.38-1.49-.38-2.24s.13-1.52.38-2.24V6.6H1.18C.43 8.12 0 9.82 1.18 17.4l4.09-3.16z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.68 1.18 6.6l4.09 3.15c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          Continue with Google
+        </button>
 
         <div className="text-center mt-4">
           <button
