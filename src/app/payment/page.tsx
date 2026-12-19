@@ -154,7 +154,8 @@ export default function PaymentPage() {
       setError("Enter a valid Rwanda mobile number (e.g. 0788123456 or 250788123456).");
       return;
     }
-    if (!editablePassengerName.trim()) {
+    const passengerName = String(editablePassengerName || "").replace(/\s+/g, " ").trim();
+    if (!passengerName) {
       setError("Enter the passenger's full name.");
       return;
     }
@@ -168,7 +169,7 @@ export default function PaymentPage() {
       const { data, error: invokeError } = await supabase.functions.invoke("guest-checkout", {
         body: {
           tripId: selectedTrip.id,
-          passengerName: editablePassengerName.trim(),
+          passengerName,
           passengerPhone: cleanPhone,
           passengerCount: groupCount,
           momoName: momoName.trim(),
@@ -327,27 +328,15 @@ export default function PaymentPage() {
             <span className="text-[14px] text-slate-500">
               {language === "RW" ? "Ugenzi Mukuru" : "Primary Passenger"}
             </span>
-            <div className="flex items-center gap-2">
-              {isEditingName ? (
-                <input
-                  type="text"
-                  value={editablePassengerName}
-                  onChange={(e) => setEditablePassengerName(e.target.value)}
-                  className="px-2 py-1 border border-primary rounded-lg text-[13px] font-semibold text-slate-900 focus:outline-none"
-                />
-              ) : (
-                <span className="text-[14px] font-semibold text-slate-900">
-                  {editablePassengerName}
-                </span>
-              )}
-              <button
-                onClick={() => setIsEditingName(!isEditingName)}
-                className="text-primary hover:text-primary/80 p-1 cursor-pointer"
-                title="Edit name"
-              >
-                <Pencil size={14} />
-              </button>
-            </div>
+            <input
+              type="text"
+              value={editablePassengerName}
+              onChange={(e) => setEditablePassengerName(e.target.value)}
+              autoComplete="name"
+              placeholder={language === "RW" ? "Amazina y'umugenzi" : "Passenger full name"}
+              aria-label={language === "RW" ? "Amazina y'umugenzi" : "Passenger full name"}
+              className="w-[58%] min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-right text-[13px] font-semibold text-slate-900 focus:outline-none focus:border-primary"
+            />
           </div>
           <div className="border-t border-slate-100" />
           <div className="flex justify-between">
