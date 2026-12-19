@@ -1110,7 +1110,10 @@ export default function AgencyManagerApp() {
   if (checkingSession) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F5F7FA]">
-        <DualArc className="size-14 text-primary" />
+        <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center p-1.5 shadow-sm overflow-hidden">
+          <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-full h-full object-contain" />
+        </div>
+        <DualArc className="size-7 text-primary" />
         <p className="text-text-muted text-[13px] font-semibold">Loading manager portal...</p>
       </div>
     );
@@ -1132,11 +1135,9 @@ export default function AgencyManagerApp() {
               <div className="absolute top-0 right-0 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
               <div className="flex items-center justify-between relative z-10">
                 <div className="flex min-w-0 items-center gap-3">
-                  <img
-                    src="/urugendo-agency-app-icon.svg"
-                    alt="Urugendo"
-                    className="h-12 w-12 shrink-0 object-contain"
-                  />
+                  <div className="w-12 h-12 shrink-0 rounded-full bg-white flex items-center justify-center p-1.5 shadow-sm overflow-hidden">
+                    <img src="/urugendo-transparent-brand-logo.svg" alt="Urugendo" className="w-full h-full object-contain" />
+                  </div>
                   <div className="min-w-0">
                     <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-white">
                       Manager Portal
