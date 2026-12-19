@@ -28,7 +28,6 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-agency";
-import { isVerifiedDigitalBooking } from "@/lib/manifestMath";
 import {
   fetchAgencyBranches,
   createNewBranch,
@@ -436,7 +435,7 @@ export default function AgencyManagerApp() {
     };
   }, [branches, selectedPeriod, checkingSession, statsNonce]);
 
-  // ── Verified bookings created during the selected Rwanda date range ──
+  // ── All bookings created during the selected Rwanda date range ──
   useEffect(() => {
     if (checkingSession) return;
     let cancelled = false;
@@ -501,10 +500,9 @@ export default function AgencyManagerApp() {
         const count = [...unique.values()].filter((booking) => {
           const trip = booking.trip && typeof booking.trip === "object" ? booking.trip : {};
           const assignedBranchId = booking.branch_id || trip.branch_id || trip.origin_branch_id;
-          const belongsToAgency = assignedBranchId
+          return assignedBranchId
             ? branchIdSet.has(assignedBranchId)
             : !!agencyId && booking.agency_id === agencyId;
-          return belongsToAgency && isVerifiedDigitalBooking(booking);
         }).length;
         if (!cancelled) setAgencyBookingCount(count);
       } catch (error) {
@@ -1144,7 +1142,7 @@ export default function AgencyManagerApp() {
                     ? "Loading bookings across all branches…"
                     : agencyBookingsError
                       ? "Booking totals could not be loaded. Refresh to try again."
-                      : `Verified bookings across all ${branches.length} agency branches`}
+                      : `Total bookings across all ${branches.length} agency branches`}
                 </p>
               </div>
 
