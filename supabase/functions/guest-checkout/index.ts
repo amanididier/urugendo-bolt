@@ -91,19 +91,50 @@ Deno.serve(async (req: Request) => {
       if (confirmedBookingError || !confirmedBooking) return json({ error: "Payment was verified, but the confirmed ticket could not be loaded." }, 500);
 
       await sendBookingConfirmationSms(confirmedBooking);
+
+      // Create the passenger notification on the service-role client. The
+      // agency browser session cannot safely write into another user's inbox.
+      // Store booking_id so retries can be idempotent and the notification
+      // always links back to the exact confirmed ticket.
+      let notificationStatus: "sent" | "already_sent" | "not_available" | "failed" = "not_available";
       if (booking.user_id) {
-        await supabase.from("notifications").insert({
-          user_id: booking.user_id,
-          title: "Payment confirmed",
-          message: "Your payment has been verified. Your ticket is ready.",
-          type: "booking",
-          action_url: "/tickets",
-        });
+        const { data: existingNotification, error: lookupNotificationError } = await supabase
+          .from("notifications")
+          .select("id")
+          .eq("user_id", booking.user_id)
+          .eq("booking_id", bookingId)
+          .eq("type", "verification")
+          .maybeSingle();
+
+        if (lookupNotificationError) {
+          console.error("Could not check existing payment notification:", lookupNotificationError.message);
+          notificationStatus = "failed";
+        } else if (existingNotification) {
+          notificationStatus = "already_sent";
+        } else {
+          const { error: notificationError } = await supabase.from("notifications").insert({
+            user_id: booking.user_id,
+            booking_id: bookingId,
+            title: "Payment verified · Ticket confirmed",
+            message: "Your payment has been verified by the agency. Your ticket is now confirmed and ready for travel.",
+            type: "verification",
+            action_url: `/ticket/${bookingId}`,
+            read: false,
+          });
+          if (notificationError) {
+            console.error("Payment verification notification insert failed:", notificationError.message);
+            notificationStatus = "failed";
+          } else {
+            notificationStatus = "sent";
+          }
+        }
       }
+
       const { data: smsState } = await supabase.from("bookings")
         .select("confirmation_sms_status, confirmation_sms_error").eq("id", bookingId).maybeSingle();
       return json({
         success: true,
+        notificationStatus,
         confirmationSmsStatus: smsState?.confirmation_sms_status || "pending",
         ...(smsState?.confirmation_sms_error ? { confirmationSmsError: smsState.confirmation_sms_error } : {}),
       });
