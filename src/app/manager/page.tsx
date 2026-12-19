@@ -1133,7 +1133,7 @@ export default function AgencyManagerApp() {
               <div className="flex items-center justify-between relative z-10">
                 <div className="flex min-w-0 items-center gap-3">
                   <img
-                    src="/urugendo-transparent-brand-logo.svg"
+                    src="/urugendo-agency-app-icon.svg"
                     alt="Urugendo"
                     className="h-12 w-12 shrink-0 object-contain"
                   />
