@@ -27,6 +27,16 @@ export function normalizePhone(phone: string): string | null {
   return null;
 }
 
+// Passenger-facing Rwanda phone display: use the national 07xx format.
+export function formatRwandaPhoneForDisplay(phone: string): string {
+  const digits = (phone || "").replace(/\\D/g, "");
+  if (digits.startsWith("250") && digits.length === 12 && digits[3] === "7") {
+    return "0" + digits.slice(3);
+  }
+  if (digits.startsWith("7") && digits.length === 9) return "0" + digits;
+  return phone || "";
+}
+
 // Fetch taken/occupied seats for a given trip ID from Supabase
 export async function fetchTakenSeats(tripId: string): Promise<Set<string>> {
   try {
