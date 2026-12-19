@@ -861,8 +861,37 @@ export default function TicketDetailPage() {
         </div>
       </div>
 
-      {/* Keep the ticket record visible while payment verification is pending. */}
-      <>
+      {/* Restore the dedicated verification-waiting screen until the agent confirms payment. */}
+      {isPending ? (
+        <div className="max-w-md mx-auto px-4 mt-6">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-3xl border border-slate-200/80 shadow-xl p-6 sm:p-8 text-center flex flex-col items-center justify-center relative overflow-hidden my-4"
+          >
+            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500" />
+            <div className="relative mb-4">
+              <div className="absolute -inset-3 bg-amber-400/20 rounded-full animate-ping" />
+              <div className="w-18 h-18 bg-amber-50 rounded-full border-2 border-amber-200 flex items-center justify-center text-amber-600 relative shadow-inner">
+                <Clock size={32} className="animate-pulse text-amber-500" />
+              </div>
+            </div>
+            <h2 className="text-[19px] font-black text-slate-900 tracking-tight mb-2">
+              {t.verificationWaitTitle}
+            </h2>
+            <p className="text-[13.5px] text-slate-600 font-medium leading-relaxed max-w-xs mb-5">
+              {t.verificationWaitDesc(operatorName, branchName)}
+            </p>
+            <button
+              onClick={() => router.push("/tickets")}
+              className="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[13.5px] py-3 rounded-2xl transition-all active:scale-[0.98] cursor-pointer border border-slate-200"
+            >
+              {t.backToTickets}
+            </button>
+          </motion.div>
+        </div>
+      ) : (
+
         <div className="px-3.5 mt-3 space-y-3 max-w-md mx-auto">
           <div className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm p-0">
             <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
@@ -1065,7 +1094,7 @@ export default function TicketDetailPage() {
             </div>
           </div>
         </div>
-      </>
+      )}
 
       {showTicketLimitPrompt && !isLoggedIn && (
         <div className="fixed inset-0 z-[140] flex items-center justify-center bg-slate-950/50 px-5 py-8 backdrop-blur-sm">
