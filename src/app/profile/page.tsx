@@ -17,6 +17,7 @@ import {
 import { useApp } from "@/context/app-context";
 import { t } from "@/lib/translations";
 import { supabase } from "@/lib/supabase";
+import { formatRwandaPhoneForDisplay } from "@/lib/api";
 import { useNotifications } from "@/lib/notifications";
 
 export default function ProfilePage() {
@@ -132,7 +133,7 @@ export default function ProfilePage() {
           </h1>
           <p className="text-[13px] text-white/80 font-medium">
             {isLoggedIn && userPhone
-              ? userPhone
+              ? formatRwandaPhoneForDisplay(userPhone)
               : "Please sign in to view details"}
           </p>
         </motion.div>
