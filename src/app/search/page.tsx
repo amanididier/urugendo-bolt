@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import { ChevronLeft, MapPin, Users } from "lucide-react";
 import { useApp } from "@/context/app-context";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 import { formatPrice } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { Trip } from "@/lib/types";
@@ -233,32 +234,9 @@ export default function SearchPage() {
       </div>
 
       {loading ? (
-        <div className="px-5 space-y-3 mt-2">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="bg-white rounded-2xl border border-border p-4 animate-pulse"
-            >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-gray-200" />
-                <div className="flex-1">
-                  <div className="h-4 bg-gray-200 rounded w-32 mb-1" />
-                </div>
-              </div>
-              <div className="flex justify-between mb-3">
-                <div className="h-8 bg-gray-200 rounded w-16" />
-                <div className="h-8 bg-gray-200 rounded w-16" />
-              </div>
-              <div className="h-10 bg-gray-200 rounded-xl" />
-            </div>
-          ))}
-        </div>
-      ) : filteredTrips.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-16">
-          <div className="text-4xl mb-4">🚏</div>
-          <p className="text-[15px] text-text-muted text-center">
-            No available trips for this route right now.
-          </p>
+        <div className="min-h-[42vh] flex flex-col items-center justify-center gap-3 px-5">
+          <DualArc className="size-14 text-primary" />
+          <p className="text-[13px] font-semibold text-text-muted">Finding available trips...</p>
         </div>
       ) : (
         <div className="px-5 space-y-3 mt-2">
