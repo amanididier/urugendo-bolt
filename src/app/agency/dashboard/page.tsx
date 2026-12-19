@@ -1463,10 +1463,8 @@ export default function AgencyDashboard() {
             <button onClick={() => { setScannerOpen(false); scannerOutcomeRef.current = "idle"; setScannerOutcome("idle"); }} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center" aria-label="Close scanner"><X size={21} /></button>
           </div>
           <div className="flex-1 flex flex-col items-center justify-center px-5 pb-10">
-            <div className={`relative w-full max-w-[420px] aspect-square max-h-[min(78vw,420px)] rounded-[28px] overflow-hidden border-4 ${scannerOutcome === "valid" ? "border-emerald-400" : scannerOutcome === "invalid" ? "border-rose-500" : "border-white/80"} bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)] transition-colors duration-200`}>
+            <div className="relative w-full max-w-[560px] aspect-[16/10] min-h-[250px] max-h-[min(68vh,460px)] rounded-[28px] overflow-hidden border border-white/10 bg-black shadow-[0_0_0_999px_rgba(0,0,0,0.35)]">
               <video ref={scannerVideoRef} className="absolute inset-0 w-full h-full object-cover" playsInline muted />
-              <div className={`absolute inset-5 border-2 rounded-2xl pointer-events-none ${scannerOutcome === "valid" ? "border-emerald-300" : scannerOutcome === "invalid" ? "border-rose-300" : "border-white/80"}`} />
-              <div className={`absolute left-5 right-5 top-1/2 h-0.5 pointer-events-none ${scannerOutcome === "valid" ? "bg-emerald-300" : scannerOutcome === "invalid" ? "bg-rose-400" : "bg-white/80"}`} />
               {verifying && <div className="absolute inset-0 bg-black/45 flex items-center justify-center"><DualArc className="h-10 w-10 border-[5px] text-white" /></div>}
               {scannerOutcome !== "idle" && (
                 <div className={`absolute inset-x-4 bottom-4 rounded-xl px-3 py-2 text-center text-[12px] font-extrabold ${scannerOutcome === "valid" ? "bg-emerald-500 text-white" : "bg-rose-600 text-white"}`}>
@@ -1482,7 +1480,7 @@ export default function AgencyDashboard() {
                 <p className="mt-1 text-[11px] text-white/65">Ticket {verifyMatches[0].shortCode || ""}{verifyMatches[0].seatNumber ? ` · Seat ${verifyMatches[0].seatNumber}` : ""}</p>
               </div>
             )}
-            <p className="mt-5 text-[13px] font-semibold text-white/85 text-center">Hold the passenger&apos;s QR code inside the square. It scans automatically.</p>
+            <p className="mt-5 text-[13px] font-semibold text-white/85 text-center">Keep the passenger&apos;s QR code anywhere in the camera view. It scans automatically.</p>
             <p className="mt-1 text-[11px] text-white/55 text-center">Only verified tickets for {agentBranch} can be checked in.</p>
             {scanError && <div className="mt-4 w-full max-w-xl bg-rose-500/15 border border-rose-400/30 text-rose-100 rounded-xl p-3 text-[12px]">{scanError}</div>}
             <button onClick={() => { setScannerOpen(false); scannerOutcomeRef.current = "idle"; setScannerOutcome("idle"); }} className="mt-6 w-full max-w-xl h-12 rounded-2xl bg-white text-slate-900 font-bold text-[13px]">{scannerOutcome === "idle" ? "Close scanner" : "Done"}</button>
