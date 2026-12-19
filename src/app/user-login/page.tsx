@@ -26,6 +26,7 @@ function UserLoginContent() {
     setIsLoggedIn,
     setUserName,
     setUserEmail,
+    setUserPhone,
     userName,
     language,
   } = useApp();
@@ -67,7 +68,7 @@ function UserLoginContent() {
         return;
       }
 
-      const resolvedName = fullName.trim() || `Traveler ${localPhone.slice(-4)}`;
+      let resolvedName = fullName.trim();
       const authEmail = `${localPhone}@urugendo.rw`;
       const legacyAuthEmail = `${phone.replace(/\\D/g, "")}@urugendo.rw`;
       let resolvedEmail = authEmail;
@@ -105,6 +106,15 @@ function UserLoginContent() {
             ? supabase.from("profiles").select("role").eq("id", signedIn.user.id).maybeSingle()
             : Promise.resolve({ data: null }),
         ]);
+        const meta = signedIn.user?.user_metadata || {};
+        const cachedName = localStorage.getItem("urugendo_user_name") || "";
+        const isRealName = (value: unknown) =>
+          typeof value === "string" && value.trim() && !/^travell?er\s*\d*$/i.test(value.trim());
+        resolvedName = (isRealName(profileCheck.data?.full_name) ? profileCheck.data?.full_name : "") ||
+          (isRealName(meta.full_name) ? meta.full_name : "") ||
+          (isRealName(meta.name) ? meta.name : "") ||
+          (isRealName(cachedName) ? cachedName : "") || "Passenger";
+        const resolvedPhone = profileCheck.data?.phone || meta.phone || signedIn.user?.phone || normalizedPhone;
         const accountRole = String(profileCheck.data?.role || "").toLowerCase();
         if (managerCheck.data || agentCheck.data || accountRole === "agent" || accountRole === "manager") {
           await supabase.auth.signOut();
@@ -117,12 +127,14 @@ function UserLoginContent() {
         localStorage.setItem("urugendo_is_logged_in", "true");
         localStorage.setItem("urugendo_user_name", resolvedName);
         localStorage.setItem("urugendo_user_email", resolvedEmail);
+        localStorage.setItem("urugendo_user_phone", resolvedPhone || normalizedPhone);
       }
 
       setUserRole("passenger");
       setIsLoggedIn(true);
       setUserName(resolvedName);
       setUserEmail(resolvedEmail);
+      setUserPhone(isSignUp ? normalizedPhone : (localStorage.getItem("urugendo_user_phone") || normalizedPhone));
       setLoading(false);
       router.push(redirectTo);
     } catch (err: any) {
