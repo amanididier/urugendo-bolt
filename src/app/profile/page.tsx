@@ -87,24 +87,27 @@ export default function ProfilePage() {
 
   useEffect(() => {
     let active = true;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let channel: any = null;
+
+    const fetchAuthenticatedCount = async (userId: string) => {
+      const { count, error } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .neq("status", "cancelled")
+        .neq("status", "rejected");
+      if (error) throw error;
+      if (active) setTotalTrips(count || 0);
+    };
 
     const loadTotalTrips = async () => {
       setTotalTripsLoading(true);
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
-          // Include pending, confirmed and completed reservations in the lifetime
-          // total; only cancelled/rejected bookings are excluded.
-          const { count, error } = await supabase
-            .from("bookings")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id)
-            .neq("status", "cancelled")
-            .neq("status", "rejected");
-          if (error) throw error;
-          if (active) setTotalTrips(count || 0);
-
+          // Count pending, confirmed and completed reservations. Only cancelled
+          // and rejected bookings are excluded from the lifetime total.
+          await fetchAuthenticatedCount(user.id);
           channel = supabase
             .channel(`passenger-total-trips-${user.id}`)
             .on("postgres_changes", {
@@ -112,7 +115,7 @@ export default function ProfilePage() {
               schema: "public",
               table: "bookings",
               filter: `user_id=eq.${user.id}`,
-            }, () => { void loadTotalTrips(); })
+            }, () => { void fetchAuthenticatedCount(user.id).catch((error) => console.error("[profile] Trip total refresh failed:", error)); })
             .subscribe();
         } else {
           // Guest bookings are device-local; deduplicate saved snapshots by id.
