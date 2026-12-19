@@ -652,9 +652,6 @@ function TicketCard({
         <span className="flex items-center gap-1">
           <Bus size={12} className="text-slate-400" /> {operatorName}
         </span>
-        <span className="font-bold text-slate-700 ml-auto bg-slate-100 px-2 py-0.5 rounded-lg text-[11px]">
-          {language === "RW" ? "Icyafuraha" : "Seat"} {booking.seat || "3C"}
-        </span>
       </div>
     </motion.button>
   );
