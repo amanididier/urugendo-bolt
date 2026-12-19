@@ -1037,7 +1037,7 @@ function LoginContent() {
         >
           {loading ? (
             <>
-              <DualArc className="size-5 border-[2px] text-current" style={{ "--duration": "0.8s" } as React.CSSProperties} />
+              <DualArc className="size-5 border-[2px] text-current" />
               <span>{isSignUp ? "Registering..." : "Signing in..."}</span>
             </>
           ) : (
