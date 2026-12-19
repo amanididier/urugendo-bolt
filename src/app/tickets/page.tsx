@@ -166,6 +166,49 @@ export default function TicketsPage() {
     }
   }, [language]);
 
+  // Keep the ticket-list status pill in sync while the passenger is on this page.
+  useEffect(() => {
+    let active = true;
+    let channel: any = null;
+
+    const subscribeToBookingUpdates = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active || !user) return;
+
+      channel = supabase
+        .channel(`passenger-ticket-status-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "bookings",
+            filter: `user_id=eq.${user.id}`,
+          },
+          (payload: any) => {
+            const row = payload.new;
+            if (!row?.id) return;
+            setBookings((previous) => previous.map((booking) =>
+              booking.id === row.id
+                ? {
+                    ...booking,
+                    status: row.status ?? booking.status,
+                    payment_status: row.payment_status ?? booking.payment_status,
+                  }
+                : booking,
+            ));
+          },
+        )
+        .subscribe();
+    };
+
+    void subscribeToBookingUpdates();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, []);
+
   const handleDeleteTickets = (idsToDelete: string[]) => {
     const updated = bookings.filter((b) => !idsToDelete.includes(b.id));
     setBookings(updated);
