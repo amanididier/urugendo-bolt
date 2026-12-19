@@ -591,9 +591,11 @@ export default function AgencyManagerApp() {
         await Promise.all(queries.map(loadPages));
 
         const count = [...unique.values()].filter((booking) => {
-          if (booking.branch_id) return branchIdSet.has(booking.branch_id);
+          if (booking.branch_id && branchIdSet.has(booking.branch_id)) return true;
           if (booking.trip_id && tripIdSet.has(booking.trip_id)) return true;
-          return !!agencyId && booking.agency_id === agencyId;
+          // Only use the agency-wide FK when the booking has no branch/trip
+          // assignment to avoid counting another agency's branch by mistake.
+          return !booking.branch_id && !booking.trip_id && !!agencyId && booking.agency_id === agencyId;
         }).length;
         if (!cancelled) setAgencyBookingCount(count);
       } catch (error) {
