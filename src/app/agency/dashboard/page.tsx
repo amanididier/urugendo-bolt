@@ -52,7 +52,7 @@ import {
 } from "@/lib/paymentProvider";
 import { supabase } from "@/lib/supabase-agency";
 import type { Trip, Booking, AgencyBranch } from "@/lib/types";
-import { DualArc } from "@/components/ui/dual-arc";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 
 export interface ExtendedBooking extends Omit<Partial<Booking>, "status"> {
   id: string;
@@ -1238,10 +1238,9 @@ export default function AgencyDashboard() {
 
   if (!sessionVerified || loading) {
     return (
-      <div className="bg-surface-secondary pb-[88px] min-h-screen flex items-center justify-center">
-        <div className="text-text-muted text-[14px]">
-          Loading station dashboard...
-        </div>
+      <div className="bg-surface-secondary pb-[88px] min-h-screen flex flex-col gap-3 items-center justify-center">
+        <DualArc className="size-14 text-primary" />
+        <p className="text-text-muted text-[13px] font-semibold">Loading station dashboard...</p>
       </div>
     );
   }
