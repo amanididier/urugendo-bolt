@@ -28,6 +28,7 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-agency";
+import { DualArc } from "@/components/loading-ui/dual-arc";
 import {
   fetchAgencyBranches,
   createNewBranch,
@@ -258,7 +259,7 @@ function ManagerPerformanceChart({
         </div>
       </div>
       {loading ? (
-        <div className="h-[220px] flex items-center justify-center text-[12px] font-medium text-slate-400">Updating branch performance…</div>
+        <div className="h-[220px] flex flex-col items-center justify-center gap-3 text-[12px] font-medium text-slate-400"><DualArc className="size-9 text-primary" /><span>Updating branch performance…</span></div>
       ) : rows.length === 0 ? (
         <div className="h-[180px] flex flex-col items-center justify-center text-center">
           <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-2"><Building2 size={18} /></div>
@@ -558,13 +559,15 @@ export default function AgencyManagerApp() {
 
         const baseBookings = () => supabase
           .from("bookings")
-          .select("id, status, payment_status, branch_id, agency_id, trip_id, created_at, trip:trips(branch_id, origin_branch_id)")
+          .select("id, status, payment_status, branch_id, agency_id, trip_id, created_at")
           .gte("created_at", start)
           .lt("created_at", end)
           .order("created_at", { ascending: false });
 
-        // Branch foreign keys are the strongest link. Also include agency-level
-        // records and bookings whose trip belongs to one of this agency's branches.
+        // Resolve this manager's operator and every trip attached to one of
+        // the agency's branches. Avoid embedding a trips relation in the
+        // bookings query: older schema deployments may not expose that FK
+        // relationship through PostgREST, causing the entire count to fail.
         const [operatorResult, originTrips, assignedTrips] = await Promise.all([
           supabase.from("operators").select("id").ilike("name", session?.agencyName || "").maybeSingle(),
           supabase.from("trips").select("id").in("origin_branch_id", branchIds),
@@ -578,6 +581,7 @@ export default function AgencyManagerApp() {
           ...(originTrips.data || []).map((trip: any) => trip.id),
           ...(assignedTrips.data || []).map((trip: any) => trip.id),
         ].filter(Boolean))];
+        const tripIdSet = new Set(tripIds);
 
         const queries: Array<(from: number, to: number) => any> = [
           (from, to) => baseBookings().in("branch_id", branchIds).range(from, to),
@@ -587,11 +591,9 @@ export default function AgencyManagerApp() {
         await Promise.all(queries.map(loadPages));
 
         const count = [...unique.values()].filter((booking) => {
-          const trip = booking.trip && typeof booking.trip === "object" ? booking.trip : {};
-          const assignedBranchId = booking.branch_id || trip.branch_id || trip.origin_branch_id;
-          return assignedBranchId
-            ? branchIdSet.has(assignedBranchId)
-            : !!agencyId && booking.agency_id === agencyId;
+          if (booking.branch_id) return branchIdSet.has(booking.branch_id);
+          if (booking.trip_id && tripIdSet.has(booking.trip_id)) return true;
+          return !!agencyId && booking.agency_id === agencyId;
         }).length;
         if (!cancelled) setAgencyBookingCount(count);
       } catch (error) {
@@ -1143,10 +1145,9 @@ export default function AgencyManagerApp() {
 
   if (checkingSession) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F7FA]">
-        <div className="text-text-muted text-sm font-semibold animate-pulse">
-          Loading manager portal...
-        </div>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F5F7FA]">
+        <DualArc className="size-14 text-primary" />
+        <p className="text-text-muted text-[13px] font-semibold">Loading manager portal...</p>
       </div>
     );
   }
@@ -1939,39 +1940,32 @@ export default function AgencyManagerApp() {
       </AnimatePresence>
 
       {/* ── NAV BAR ────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-slate-200/80 px-5 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] flex justify-around items-center z-40 shadow-[0_-8px_28px_rgba(15,23,42,0.05)]">
-        {(
-          [
-            { key: "home" as Tab, label: "Dashboard", icon: LayoutDashboard },
-            { key: "branches" as Tab, label: "Branches", icon: Building2 },
-            { key: "profile" as Tab, label: "Profile", icon: User },
-          ]
-        ).map(({ key, label, icon: Icon }) => {
-          const isActive = activeTab === key && !showPendingAgentsView;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => goTab(key)}
-              className="flex flex-col items-center gap-1 transition-colors cursor-pointer"
-            >
-              <div
-                className={`w-9 h-9 rounded-2xl flex items-center justify-center transition-colors ${
-                  isActive ? "bg-primary text-white" : "text-text-muted"
+      <div className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[420px] rounded-full border border-slate-200/80 bg-white/95 backdrop-blur-xl p-2 z-40 shadow-[0_10px_35px_rgba(15,23,42,0.14)]">
+        <div className="flex items-center gap-1">
+          {(
+            [
+              { key: "home" as Tab, label: "Dashboard", icon: LayoutDashboard },
+              { key: "branches" as Tab, label: "Branches", icon: Building2 },
+              { key: "profile" as Tab, label: "Profile", icon: User },
+            ]
+          ).map(({ key, label, icon: Icon }) => {
+            const isActive = activeTab === key && !showPendingAgentsView;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => goTab(key)}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-3 py-3 transition-all cursor-pointer ${
+                  isActive ? "bg-primary text-white shadow-sm" : "text-text-muted hover:bg-slate-100"
                 }`}
               >
                 <Icon size={18} />
-              </div>
-              <span
-                className={`text-[10px] font-bold ${
-                  isActive ? "text-primary" : "text-text-muted"
-                }`}
-              >
-                {label}
-              </span>
-            </button>
-          );
-        })}
+                <span className="text-[10px] font-bold whitespace-nowrap">{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
