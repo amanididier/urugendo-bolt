@@ -27,7 +27,6 @@ function UserLoginContent() {
     setUserName,
     setUserEmail,
     userName,
-    userEmail,
     language,
   } = useApp();
 
