@@ -311,7 +311,6 @@ export default function PaymentPage() {
             </div>
             <span className="text-[17px] font-extrabold tracking-tight text-slate-900">Urugendo<span className="text-primary">.</span></span>
           </div>
-          <div className="border-t border-slate-100" />
           <div className="flex justify-between">
             <span className="text-[14px] text-slate-500">
               {t("route", language)}
