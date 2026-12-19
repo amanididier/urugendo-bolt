@@ -308,7 +308,7 @@ export default function TicketDetailPage() {
         const refreshed = await fetchBookingById(bookingId).catch(() => null);
         if (refreshed) {
           setBooking(refreshed);
-          if (!saveTicketSnapshot(refreshed, isLoggedIn)) setShowTicketLimitPrompt(true);
+          if (refreshed.payment_status === "verified" && !saveTicketSnapshot(refreshed, isLoggedIn)) setShowTicketLimitPrompt(true);
         } else {
           setBooking((current) => current ? {
             ...current,
@@ -428,7 +428,7 @@ export default function TicketDetailPage() {
           if (!cancelled && !ticketError && ticketData?.booking) {
             const updatedBooking = mapGuestBooking(ticketData.booking);
             setBooking(updatedBooking);
-            if (!saveTicketSnapshot(updatedBooking, isLoggedIn)) setShowTicketLimitPrompt(true);
+            if (updatedBooking.payment_status === "verified" && !saveTicketSnapshot(updatedBooking, isLoggedIn)) setShowTicketLimitPrompt(true);
             setTicketStatusAuthoritative(true);
           }
           return;
