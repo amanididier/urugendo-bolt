@@ -174,7 +174,6 @@ function UserLoginContent() {
               autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="0796919900"
               className="w-full h-11 px-4 rounded-2xl border border-slate-200 bg-white text-[13px] font-bold text-slate-900 focus:outline-none focus:border-primary transition-all"
             />
           </div>
