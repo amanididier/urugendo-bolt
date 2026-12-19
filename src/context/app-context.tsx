@@ -140,7 +140,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const cachedName = localStorage.getItem("urugendo_user_name") || "";
         const usableName = (value: unknown) =>
           typeof value === "string" && value.trim() && !/^travell?er\s*\d*$/i.test(value.trim());
-        const resolvedName = (usableName(profile?.full_name) ? profile.full_name : "") ||
+        const profileName = profile?.full_name;
+        const resolvedName = (usableName(profileName) ? profileName : "") ||
           (usableName(meta.full_name) ? meta.full_name : "") ||
           (usableName(meta.name) ? meta.name : "") ||
           (usableName(cachedName) ? cachedName : "") || "Passenger";
