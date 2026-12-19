@@ -16,6 +16,7 @@ import {
   LogOut,
   ChevronRight,
   ShieldCheck,
+  Calendar,
   X,
   DollarSign,
   MapPin,
