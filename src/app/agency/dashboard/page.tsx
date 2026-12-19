@@ -1420,12 +1420,20 @@ export default function AgencyDashboard() {
                       disabled={Boolean(approvingPaymentId) || Boolean(approvedPaymentId)}
                       whileTap={{ scale: 0.88 }}
                       aria-label={`Approve payment for ${booking.passengerName}`}
-                      className={`ml-auto h-[24px] w-[24px] shrink-0 rounded-full border flex items-center justify-center transition-colors duration-200 ${approvedPaymentId === booking.id ? "border-[#16A34A] bg-[#16A34A] text-white" : "border-[#202124] bg-transparent text-[#202124]"} disabled:opacity-70`}
+                      className={`ml-auto h-[24px] w-[24px] shrink-0 rounded-full border flex items-center justify-center transition-all duration-200 ${approvedPaymentId === booking.id ? "border-transparent bg-transparent" : "border-[#202124] bg-transparent text-[#202124]"} disabled:opacity-70`}
                     >
                       {approvingPaymentId === booking.id ? (
                         <DualArc className="h-3 w-3 border-[1.5px] text-current" style={{ "--duration": "0.75s" } as React.CSSProperties} />
                       ) : approvedPaymentId === booking.id ? (
-                        <img src="/Tick%20Market.svg" alt="Payment confirmed" className="h-6 w-6 object-contain" />
+                        <motion.img
+                          key={booking.id}
+                          src="/Tick%20Market.svg"
+                          alt="Payment confirmed"
+                          initial={{ opacity: 0, scale: 0.55 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={{ type: "spring", stiffness: 420, damping: 20 }}
+                          className="h-6 w-6 object-contain"
+                        />
                       ) : null}
                     </motion.button>
                   </motion.div>
